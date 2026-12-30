@@ -1,6 +1,8 @@
+
 // ============================================================================
 // Frontend Configuration
 // Simple Gym Management
+// Backend hosted on Render
 // ============================================================================
 
 window.APP_CONFIG = {
@@ -8,5 +10,5 @@ window.APP_CONFIG = {
     window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1'
       ? 'http://localhost:5001/api'
-      : 'https://YOUR-RENDER-BACKEND.onrender.com/api'
+      : 'https://new-simple.onrender.com/api'
 };
