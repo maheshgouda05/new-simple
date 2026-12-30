@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Member Dashboard – Simple Gym Management</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="member-dashboard.html" class="brand">
+        <img src="assets/logo.svg" alt="Gym Logo" data-gym-logo>
+        <span data-gym-name>IronPeak Fitness</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">☰</button>
+      <nav class="nav-links" id="nav-links"></nav>
+    </div>
+  </header>
+
+  <main class="container page-main">
+    <div class="page-header">
+      <div>
+        <h1 id="welcome-title">Welcome!</h1>
+        <p>Member ID: <span class="code-pill" id="member-code">—</span></p>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <a href="membership.html" class="btn btn-primary">Renew Membership</a>
+        <a href="profile.html" class="btn btn-outline">Edit Profile</a>
+      </div>
+    </div>
+
+    <div id="member-alert"></div>
+
+    <div class="stat-grid stat-grid-3">
+      <div class="stat-card">
+        <div class="stat-label">Membership Status</div>
+        <div class="stat-value" id="stat-status">—</div>
+        <div class="stat-sub" id="stat-plan">No active plan</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Valid Until</div>
+        <div class="stat-value" id="stat-expiry">—</div>
+        <div class="stat-sub" id="stat-start">Started: —</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Gym Visits</div>
+        <div class="stat-value" id="stat-visits">0</div>
+        <div class="stat-sub" id="stat-pending">Pending payments: 0</div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Recent Attendance</h3>
+          <a href="attendance.html" class="btn btn-sm btn-outline">View All</a>
+        </div>
+        <div id="recent-attendance" class="table-wrap"><div class="loading-state">Loading...</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Recent Payments</h3>
+          <a href="payments.html" class="btn btn-sm btn-outline">View All</a>
+        </div>
+        <div id="recent-payments" class="table-wrap"><div class="loading-state">Loading...</div></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 mt-2">
+      <div class="card">
+        <div class="card-header"><h3>Announcements</h3></div>
+        <div id="member-announcements"><div class="loading-state">Loading...</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Profile Summary</h3>
+          <a href="profile.html" class="btn btn-sm btn-outline">Update</a>
+        </div>
+        <div id="profile-summary"><div class="loading-state">Loading...</div></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/member.js"></script>
+</body>
+</html>

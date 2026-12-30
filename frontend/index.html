@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple Gym Management</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="assets/logo.svg" alt="Gym Logo" data-gym-logo>
+        <span data-gym-name>IronPeak Fitness</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">☰</button>
+      <nav class="nav-links" id="nav-links">
+        <a href="#about">About</a>
+        <a href="#facilities">Facilities</a>
+        <a href="#plans">Plans</a>
+        <a href="#trainers">Trainers</a>
+        <a href="#contact">Contact</a>
+        <a href="login.html">Login</a>
+        <a href="register.html" class="nav-cta">Join Now</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <img id="hero-image" class="hero-bg" src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1600&q=80" alt="Gym interior">
+    <div class="container hero-content">
+      <span class="hero-eyebrow" id="hero-hours">Open Daily</span>
+      <h1 id="hero-title">Build Strength. Stay Consistent.</h1>
+      <p id="hero-tagline">Modern equipment, supportive trainers, and simple membership management — everything you need under one roof.</p>
+      <div class="hero-actions">
+        <a href="register.html" class="btn btn-primary">Join Now</a>
+        <a href="#plans" class="btn btn-outline-light">View Membership Plans</a>
+        <a href="login.html" class="btn btn-outline-light">Member / Owner Login</a>
+      </div>
+    </div>
+  </section>
+
+  <div id="public-setup-warning" class="container mt-2 hidden">
+    <div class="alert alert-warning">
+      <strong>Backend not connected yet:</strong> Start the Node.js API and configure Supabase credentials in <code>backend/.env</code> (and set <code>API_BASE_URL</code> in <code>frontend/js/config.js</code>) to load live gym settings and plans.
+    </div>
+  </div>
+
+  <section id="about" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>About <span data-gym-name>Our Gym</span></h2>
+        <p id="about-text">Loading gym details...</p>
+      </div>
+      <div class="grid grid-3">
+        <div class="card">
+          <h3>Opening Hours</h3>
+          <p class="muted" id="timings-note">Loading timings...</p>
+          <p><strong>Daily Window:</strong> <span id="hours-range">—</span></p>
+        </div>
+        <div class="card">
+          <h3>Easy Memberships</h3>
+          <p class="muted" id="membership-info">Flexible monthly, quarterly, half-yearly, and annual plans with online and cash payment options.</p>
+        </div>
+        <div class="card">
+          <h3>Track Progress</h3>
+          <p class="muted">Members get a personal dashboard for membership status, attendance history, payment receipts, and instant renewals.</p>
+        </div>
+      </div>
+      <div id="announcements-section" class="mt-3 hidden">
+        <h3>Latest Announcements</h3>
+        <div id="public-announcements"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="facilities" class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <h2>Facilities &amp; Equipment</h2>
+        <p>Everything you need for strength, cardio, mobility, and recovery.</p>
+      </div>
+      <div id="facilities-grid" class="grid grid-3">
+        <div class="loading-state">Loading facilities...</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="plans" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Membership Plans</h2>
+        <p>Simple, transparent pricing. Choose the plan that matches your routine.</p>
+      </div>
+      <div id="plans-grid" class="grid grid-4">
+        <div class="loading-state">Loading membership plans...</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="trainers" class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <h2>Our Trainers</h2>
+        <p>Experienced coaches ready to guide your training safely and effectively.</p>
+      </div>
+      <div id="trainers-grid" class="grid grid-3">
+        <div class="loading-state">Loading trainers...</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Visit &amp; Contact Us</h2>
+        <p>Walk in for a tour, call our front desk, or sign up online in under a minute.</p>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Location &amp; Hours</h3>
+          <p><strong>Address:</strong> <span id="contact-address">—</span></p>
+          <p><strong>Phone:</strong> <a id="contact-phone" href="#">—</a></p>
+          <p><strong>Email:</strong> <a id="contact-email" href="#">—</a></p>
+          <p><strong>Timings:</strong> <span id="contact-timings">—</span></p>
+          <div class="mt-2">
+            <a id="maps-link" href="https://maps.google.com" target="_blank" rel="noopener noreferrer" class="btn btn-dark">Open in Google Maps</a>
+          </div>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;justify-content:center">
+          <h3>Ready to start?</h3>
+          <p class="muted">Create your member account to view plans, pay online or at the front desk, and track every gym visit from your phone.</p>
+          <div class="hero-actions mt-1">
+            <a href="register.html" class="btn btn-primary">Create Member Account</a>
+            <a href="login.html" class="btn btn-outline">Sign In</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>&copy; <span id="footer-year"></span> <strong data-gym-name>Simple Gym</strong>. All rights reserved.</div>
+      <div style="display:flex;gap:1rem">
+        <a href="login.html">Login</a>
+        <a href="register.html">Join Now</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/public.js"></script>
+</body>
+</html>

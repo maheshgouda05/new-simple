@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payments – Simple Gym Management</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="assets/logo.svg" alt="Gym Logo" data-gym-logo>
+        <span data-gym-name>IronPeak Fitness</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">☰</button>
+      <nav class="nav-links" id="nav-links"></nav>
+    </div>
+  </header>
+
+  <main class="container page-main">
+    <div class="page-header">
+      <div>
+        <h1 id="pay-page-title">Payments &amp; Receipts</h1>
+        <p id="pay-page-sub">Track completed and pending payments and download receipts.</p>
+      </div>
+      <a href="membership.html" class="btn btn-primary" id="pay-renew-cta">Renew / Pay Plan</a>
+    </div>
+
+    <div class="card">
+      <div class="toolbar hidden" id="pay-owner-toolbar">
+        <input type="search" id="p-pay-search" class="form-control" placeholder="Search member, receipt, or txn ID...">
+        <select id="p-pay-status" class="form-control" style="max-width:150px">
+          <option value="all">All Status</option>
+          <option value="completed">Completed</option>
+          <option value="pending">Pending</option>
+          <option value="failed">Failed</option>
+        </select>
+        <button type="button" class="btn btn-dark btn-sm" id="p-pay-filter-btn">Filter</button>
+        <a href="owner-dashboard.html#payments" class="btn btn-outline btn-sm">Record Cash Payment</a>
+      </div>
+      <div id="payments-list" class="table-wrap"><div class="loading-state">Loading payments...</div></div>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/payments.js"></script>
+</body>
+</html>

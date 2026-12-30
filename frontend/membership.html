@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memberships &amp; Plans – Simple Gym Management</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="assets/logo.svg" alt="Gym Logo" data-gym-logo>
+        <span data-gym-name>IronPeak Fitness</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">☰</button>
+      <nav class="nav-links" id="nav-links"></nav>
+    </div>
+  </header>
+
+  <main class="container page-main">
+    <div class="page-header">
+      <div>
+        <h1 id="ms-page-title">Membership Plans &amp; Renewal</h1>
+        <p id="ms-page-sub">Choose a plan to start or extend your membership.</p>
+      </div>
+    </div>
+
+    <div id="ms-member-view" class="hidden">
+      <div class="card mb-2" id="current-plan-card">
+        <h3>Current Membership</h3>
+        <div id="current-plan-info"><div class="loading-state">Loading...</div></div>
+      </div>
+
+      <h2 class="mb-1">Available Plans</h2>
+      <div id="online-payment-note" class="alert alert-info hidden"></div>
+      <div id="member-plans-grid" class="grid grid-3 mb-2">
+        <div class="loading-state">Loading plans...</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>My Membership History</h3></div>
+        <div id="member-ms-history" class="table-wrap"><div class="loading-state">Loading...</div></div>
+      </div>
+    </div>
+
+    <div id="ms-owner-view" class="hidden">
+      <div class="card mb-2">
+        <div class="card-header">
+          <h3>Membership Plans</h3>
+          <a href="owner-dashboard.html#plans" class="btn btn-primary btn-sm">Manage in Owner Dashboard</a>
+        </div>
+        <div id="owner-ms-plans" class="table-wrap"><div class="loading-state">Loading...</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>All Member Subscriptions</h3></div>
+        <div id="owner-ms-list" class="table-wrap"><div class="loading-state">Loading...</div></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/membership.js"></script>
+</body>
+</html>

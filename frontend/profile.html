@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile – Simple Gym Management</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="assets/logo.svg" alt="Gym Logo" data-gym-logo>
+        <span data-gym-name>IronPeak Fitness</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">☰</button>
+      <nav class="nav-links" id="nav-links"></nav>
+    </div>
+  </header>
+
+  <main class="container page-main">
+    <div class="page-header">
+      <div>
+        <h1>My Profile</h1>
+        <p>Keep your contact details and emergency information up to date.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Personal Details</h3>
+          <span class="badge badge-info" id="profile-role">—</span>
+        </div>
+        <form id="profile-form" class="form-grid">
+          <div class="form-group">
+            <label>Email (read-only)</label>
+            <input type="email" id="prof-email" class="form-control" disabled>
+          </div>
+          <div class="form-group">
+            <label>Member Code</label>
+            <input type="text" id="prof-code" class="form-control" disabled>
+          </div>
+          <div class="form-group">
+            <label for="prof-name">Full Name</label>
+            <input type="text" id="prof-name" class="form-control" maxlength="120" required>
+          </div>
+          <div class="form-group">
+            <label for="prof-phone">Phone Number</label>
+            <input type="tel" id="prof-phone" class="form-control" maxlength="30">
+          </div>
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label for="prof-gender">Gender</label>
+              <select id="prof-gender" class="form-control">
+                <option value="">Prefer not to say</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="prof-dob">Date of Birth</label>
+              <input type="date" id="prof-dob" class="form-control">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="prof-address">Address</label>
+            <textarea id="prof-address" class="form-control" maxlength="300"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="prof-emergency">Emergency Contact (Name &amp; Phone)</label>
+            <input type="text" id="prof-emergency" class="form-control" maxlength="120" placeholder="e.g., Rahul - 98765 00000">
+          </div>
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+        </form>
+      </div>
+
+      <div class="card" style="align-self:start">
+        <div class="card-header"><h3>Change Password</h3></div>
+        <form id="password-form" class="form-grid">
+          <div class="form-group">
+            <label for="new-password">New Password</label>
+            <input type="password" id="new-password" class="form-control" minlength="8" maxlength="72" required>
+          </div>
+          <div class="form-group">
+            <label for="confirm-password">Confirm New Password</label>
+            <input type="password" id="confirm-password" class="form-control" minlength="8" maxlength="72" required>
+          </div>
+          <button type="submit" class="btn btn-dark">Update Password</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/profile.js"></script>
+</body>
+</html>

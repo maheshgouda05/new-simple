@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance – Simple Gym Management</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="assets/logo.svg" alt="Gym Logo" data-gym-logo>
+        <span data-gym-name>IronPeak Fitness</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">☰</button>
+      <nav class="nav-links" id="nav-links"></nav>
+    </div>
+  </header>
+
+  <main class="container page-main">
+    <div class="page-header">
+      <div>
+        <h1 id="att-page-title">Attendance</h1>
+        <p id="att-page-sub">View your gym check-in history.</p>
+      </div>
+    </div>
+
+    <div id="att-member-view" class="hidden">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Visits This Filter</div>
+          <div class="stat-value" id="member-att-count">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Filter Month</div>
+          <input type="month" id="member-att-month" class="form-control mt-1">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Check-In Records</h3></div>
+        <div id="member-att-table" class="table-wrap"><div class="loading-state">Loading...</div></div>
+      </div>
+    </div>
+
+    <div id="att-owner-view" class="hidden">
+      <div class="card mb-2">
+        <div class="card-header"><h3>Mark Daily Attendance</h3></div>
+        <form id="page-att-form" class="form-grid form-grid-3">
+          <div class="form-group"><label for="p-att-member">Member</label><select id="p-att-member" class="form-control" required></select></div>
+          <div class="form-group"><label for="p-att-date">Date</label><input type="date" id="p-att-date" class="form-control" required></div>
+          <div class="form-group"><label for="p-att-notes">Notes</label><input type="text" id="p-att-notes" class="form-control"></div>
+          <div><button type="submit" class="btn btn-primary">Mark Present</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Attendance Records</h3></div>
+        <div class="toolbar">
+          <input type="date" id="p-att-filter-date" class="form-control" style="max-width:190px">
+          <input type="search" id="p-att-search" class="form-control" placeholder="Search member...">
+          <button type="button" class="btn btn-dark btn-sm" id="p-att-filter-btn">Filter</button>
+          <a href="owner-dashboard.html#attendance" class="btn btn-outline btn-sm">Full Owner View</a>
+        </div>
+        <div id="owner-att-list" class="table-wrap"><div class="loading-state">Loading...</div></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/attendance.js"></script>
+</body>
+</html>
