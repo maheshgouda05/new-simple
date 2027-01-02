@@ -44,12 +44,21 @@ async function getDashboard(req, res, next) {
       ? 'active'
       : 'expired';
 
-    // Exact total visit count
-    const { count: totalVisits, error: countErr } = await supabaseAdmin
-      .from('attendance')
-      .select('id', { count: 'exact', head: true })
-      .eq('member_id', memberId);
-    if (countErr) throw countErr;
+    // Exact total visit count & live occupancy count (checked in today, not checked out)
+    const [totalVisitsRes, occupancyRes] = await Promise.all([
+      supabaseAdmin
+        .from('attendance')
+        .select('id', { count: 'exact', head: true })
+        .eq('member_id', memberId),
+      supabaseAdmin
+        .from('attendance')
+        .select('id', { count: 'exact', head: true })
+        .eq('attendance_date', today)
+        .not('check_in_at', 'is', null)
+        .is('check_out_at', null)
+    ]);
+    if (totalVisitsRes.error) throw totalVisitsRes.error;
+    if (occupancyRes.error) throw occupancyRes.error;
 
     const payments = paymentsRes.data || [];
     const pendingPayments = payments.filter((p) => p.status === 'pending');
@@ -59,7 +68,8 @@ async function getDashboard(req, res, next) {
       membershipStatus: computedStatus,
       currentMembership,
       memberships,
-      totalVisits: totalVisits || 0,
+      totalVisits: totalVisitsRes.count || 0,
+      liveOccupancy: occupancyRes.count || 0,
       recentAttendance: (attendanceRes.data || []).slice(0, 10),
       attendance: attendanceRes.data || [],
       payments,
@@ -126,4 +136,26 @@ async function getMyPayments(req, res, next) {
   }
 }
 
-module.exports = { getDashboard, getMyMemberships, getMyAttendance, getMyPayments };
+// Live count only — never exposes individual member identities
+async function getOccupancy(_req, res, next) {
+  try {
+    const today = getTodayISO();
+    const { count, error } = await supabaseAdmin
+      .from('attendance')
+      .select('id', { count: 'exact', head: true })
+      .eq('attendance_date', today)
+      .not('check_in_at', 'is', null)
+      .is('check_out_at', null);
+
+    if (error) throw error;
+    res.json({
+      count: count || 0,
+      isDemo: false,
+      updatedAt: new Date().toISOString()
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { getDashboard, getMyMemberships, getMyAttendance, getMyPayments, getOccupancy };

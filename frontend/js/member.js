@@ -24,6 +24,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.getElementById('stat-visits').textContent = data.totalVisits;
     document.getElementById('stat-pending-count').textContent = data.pendingPayments.length;
+    GymApp.updateOccupancyUI('member-live-occupancy', data.liveOccupancy);
+    GymApp.startOccupancyPolling('member-live-occupancy', 15000);
 
     if (data.membershipStatus === 'expired') {
       document.getElementById('member-alert').innerHTML =

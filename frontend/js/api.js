@@ -215,6 +215,34 @@ const GymApp = {
     return `<span class="badge ${cls}">${this.escapeHtml(text || 'n/a')}</span>`;
   },
 
+  updateOccupancyUI(countElId, count) {
+    const el = document.getElementById(countElId);
+    if (!el) return;
+    const n = Math.max(0, Number(count || 0));
+    el.textContent = `${n} ${n === 1 ? 'member' : 'members'}`;
+  },
+
+  async refreshOccupancy(countElId) {
+    try {
+      const data = await this.request('/member/occupancy');
+      this.updateOccupancyUI(countElId, data.count);
+      return data.count;
+    } catch {
+      return null;
+    }
+  },
+
+  startOccupancyPolling(countElId, intervalMs = 15000) {
+    if (this._occTimer) clearInterval(this._occTimer);
+    const tick = () => {
+      if (document.visibilityState === 'visible') {
+        this.refreshOccupancy(countElId);
+      }
+    };
+    this._occTimer = setInterval(tick, intervalMs);
+    document.addEventListener('visibilitychange', tick);
+  },
+
   toast(message, type = 'info') {
     let container = document.getElementById('toast-container');
     if (!container) {

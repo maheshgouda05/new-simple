@@ -32,6 +32,14 @@
 
     <!-- OVERVIEW -->
     <section class="tab-panel active" id="tab-overview">
+      <div class="occupancy-card" aria-live="polite">
+        <div>
+          <div class="occupancy-label">Currently in the gym</div>
+          <div class="occupancy-count" id="ov-live-occupancy">—</div>
+        </div>
+        <span class="live-pill"><span class="live-dot"></span>LIVE</span>
+      </div>
+
       <div class="stat-grid stat-grid-6">
         <div class="stat-card"><div class="stat-label">Members</div><div class="stat-value" id="ov-total">0</div></div>
         <div class="stat-card"><div class="stat-label">Active</div><div class="stat-value success" id="ov-active">0</div></div>

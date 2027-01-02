@@ -181,6 +181,20 @@ const demoHandlers = {
     res.json({ message: 'Demo data has been reset to the original sample showcase dataset.' });
   },
 
+  // --- Live Occupancy (count only, isolated demo attendance) ---
+  getOccupancy(req, res) {
+    const store = getStore(req.demoSessionId);
+    const today = getTodayISO();
+    const count = store.attendance.filter(
+      (a) => a.attendance_date === today && a.check_in_at && !a.check_out_at
+    ).length;
+    res.json({
+      count,
+      isDemo: true,
+      updatedAt: new Date().toISOString()
+    });
+  },
+
   // --- Demo Profile (GET/PUT /api/member/profile) ---
   getProfile(req, res) {
     const store = getStore(req.demoSessionId);
@@ -242,6 +256,9 @@ const demoHandlers = {
     });
 
     const todayAttendance = store.attendance.filter((a) => a.attendance_date === today).length;
+    const liveOccupancy = store.attendance.filter(
+      (a) => a.attendance_date === today && a.check_in_at && !a.check_out_at
+    ).length;
     const monthlyRevenue = store.payments
       .filter((p) => p.status === 'completed' && p.payment_date >= monthStart && p.payment_date <= today)
       .reduce((sum, p) => sum + Number(p.amount || 0), 0);
@@ -269,6 +286,7 @@ const demoHandlers = {
         expiredMembers,
         pendingMembers,
         todayAttendance,
+        liveOccupancy,
         monthlyRevenue: Number(monthlyRevenue.toFixed(2)),
         pendingPaymentsCount: pendingPayments.length,
         pendingPaymentsAmount: Number(pendingAmount.toFixed(2))

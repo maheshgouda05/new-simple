@@ -29,7 +29,7 @@ async function getOverview(_req, res, next) {
     const sixMonthsStart = new Date(Date.UTC(ty, tm - 6, 1)).toISOString().slice(0, 10);
     const fourteenDaysStart = new Date(Date.UTC(ty, tm - 1, td - 13)).toISOString().slice(0, 10);
 
-    const [membersRes, membershipsRes, todayAttRes, recentAttRes, monthPayRes, sixMonthPayRes, pendingPayRes, announcementsRes, logsRes] = await Promise.all([
+    const [membersRes, membershipsRes, todayAttRes, liveOccRes, recentAttRes, monthPayRes, sixMonthPayRes, pendingPayRes, announcementsRes, logsRes] = await Promise.all([
       supabaseAdmin
         .from('profiles')
         .select('id, full_name, email, phone, member_code, is_active, created_at')
@@ -42,6 +42,12 @@ async function getOverview(_req, res, next) {
         .from('attendance')
         .select('id', { count: 'exact', head: true })
         .eq('attendance_date', today),
+      supabaseAdmin
+        .from('attendance')
+        .select('id', { count: 'exact', head: true })
+        .eq('attendance_date', today)
+        .not('check_in_at', 'is', null)
+        .is('check_out_at', null),
       supabaseAdmin
         .from('attendance')
         .select('attendance_date, source')
@@ -78,6 +84,7 @@ async function getOverview(_req, res, next) {
     if (membersRes.error) throw membersRes.error;
     if (membershipsRes.error) throw membershipsRes.error;
     if (todayAttRes.error) throw todayAttRes.error;
+    if (liveOccRes.error) throw liveOccRes.error;
     if (recentAttRes.error) throw recentAttRes.error;
     if (monthPayRes.error) throw monthPayRes.error;
     if (sixMonthPayRes.error) throw sixMonthPayRes.error;
@@ -136,6 +143,7 @@ async function getOverview(_req, res, next) {
         expiredMembers,
         pendingMembers,
         todayAttendance: todayAttRes.count || 0,
+        liveOccupancy: liveOccRes.count || 0,
         monthlyRevenue: Number(monthlyRevenue.toFixed(2)),
         pendingPaymentsCount: (pendingPayRes.data || []).length,
         pendingPaymentsAmount: Number(pendingAmount.toFixed(2))

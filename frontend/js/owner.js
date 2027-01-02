@@ -269,7 +269,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadOverview() {
     try {
-      const { stats, charts, recentMembers, recentActivity } = await GymApp.request('/owner/overview');
+      const { stats, charts, recentMembers } = await GymApp.request('/owner/overview');
+      GymApp.updateOccupancyUI('ov-live-occupancy', stats.liveOccupancy);
       document.getElementById('ov-total').textContent = stats.totalMembers;
       document.getElementById('ov-active').textContent = stats.activeMembers;
       document.getElementById('ov-expired').textContent = stats.expiredMembers;
@@ -691,6 +692,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           });
           GymApp.toast('Check-out recorded.', 'success');
           loadAttendance();
+          GymApp.refreshOccupancy('ov-live-occupancy');
         } catch (err) {
           GymApp.toast(err.message, 'error');
         }
@@ -740,6 +742,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('att-notes').value = '';
       loadAttendance();
       loadOverview();
+      GymApp.refreshOccupancy('ov-live-occupancy');
     } catch (err) {
       GymApp.toast(err.message, 'error');
     }
@@ -1139,4 +1142,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Load initial tab based on URL hash
   const initialHash = window.location.hash.replace('#', '');
   switchTab(TAB_TITLES[initialHash] ? initialHash : 'overview');
+
+  // Keep live gym occupancy count fresh automatically
+  GymApp.startOccupancyPolling('ov-live-occupancy', 15000);
 });
