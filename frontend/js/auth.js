@@ -59,57 +59,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    // --- DEMO ADMIN LOGIN (Backend-authenticated isolated sandbox) ---
-    const demoSection = document.getElementById('demo-login-section');
-    const demoEmailEl = document.getElementById('demo-email-display');
-    const demoPassEl = document.getElementById('demo-password-display');
-    const demoLoginBtn = document.getElementById('demo-login-btn');
-    const demoFillBtn = document.getElementById('demo-fill-btn');
-    let demoCreds = null;
-
-    if (demoSection) {
-      GymApp.request('/auth/demo-info', { auth: false })
-        .then((info) => {
-          if (!info || !info.enabled) return;
-          demoCreds = info;
-          demoEmailEl.textContent = info.email;
-          demoPassEl.textContent = info.password;
-          demoSection.classList.remove('hidden');
-          if (params.get('demo') === '1') {
-            demoSection.classList.add('demo-highlight');
-            demoSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        })
-        .catch(() => {
-          // If backend is unreachable, keep demo box hidden cleanly
-        });
-
-      demoFillBtn?.addEventListener('click', () => {
-        if (!demoCreds) return;
-        document.getElementById('login-email').value = demoCreds.email;
-        document.getElementById('login-password').value = demoCreds.password;
-        showAlert('login-alert', 'Demo Admin credentials filled. Click "Sign In" to authenticate via the backend.', 'info');
-      });
-
-      demoLoginBtn?.addEventListener('click', async () => {
-        demoLoginBtn.disabled = true;
-        demoLoginBtn.textContent = 'Starting Demo Sandbox...';
-        try {
-          const data = await GymApp.request('/auth/demo-login', {
-            method: 'POST',
-            auth: false
-          });
-          GymApp.saveSession(data.session, data.user);
-          window.location.href = 'owner-dashboard.html';
-        } catch (err) {
-          showAlert('login-alert', err.message, 'danger');
-        } finally {
-          demoLoginBtn.disabled = false;
-          demoLoginBtn.textContent = 'Demo Admin Login →';
-        }
-      });
-    }
-
     document.getElementById('forgot-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('forgot-submit');

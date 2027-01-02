@@ -136,7 +136,6 @@ async function getOverview(_req, res, next) {
     });
 
     res.json({
-      isDemo: false,
       stats: {
         totalMembers: members.length,
         activeMembers,

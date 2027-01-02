@@ -345,15 +345,13 @@ const GymApp = {
       return null;
     }
     try {
-      const { user, isDemo } = await this.request('/auth/me');
-      if (isDemo) user.is_demo = true;
+      const { user } = await this.request('/auth/me');
       localStorage.setItem(USER_KEY, JSON.stringify(user));
       if (role && user.role !== role) {
         window.location.href = user.role === 'owner' ? 'owner-dashboard.html' : 'member-dashboard.html';
         return null;
       }
       this.renderAppShell(user);
-      if (user.is_demo) this.loadBranding();
       return user;
     } catch {
       this.clearSession();
@@ -406,7 +404,7 @@ const GymApp = {
     const oldNav = document.getElementById('nav-links');
     if (oldNav) oldNav.style.display = 'none';
 
-    // Top bar compact Demo badge + Reset icon button (when demo) + Theme toggle
+    // Top bar theme toggle
     const navInner = document.querySelector('.navbar .nav-inner');
     if (navInner) {
       let actions = navInner.querySelector('.nav-actions');
@@ -416,13 +414,6 @@ const GymApp = {
         navInner.appendChild(actions);
       }
       actions.innerHTML = '';
-
-      if (user.is_demo) {
-        const pill = document.createElement('span');
-        pill.className = 'demo-pill';
-        pill.textContent = 'DEMO';
-        actions.appendChild(pill);
-      }
 
       const themeBtn = document.createElement('button');
       themeBtn.type = 'button';
@@ -452,7 +443,6 @@ const GymApp = {
           <img src="${this.escapeHtml(logoSrc)}" alt="Logo" data-gym-logo>
           <span data-gym-name>${this.escapeHtml(gymName)}</span>
         </a>
-        ${user.is_demo ? `<div style="padding:0 0.5rem 0.45rem"><span class="demo-pill">DEMO SANDBOX</span></div>` : ''}
         <nav class="sidebar-nav" aria-label="Main navigation">
           <button type="button" class="sidebar-item ${currentTab === 'overview' ? 'active' : ''}" data-owner-tab="overview">${this.icon('home')}<span>Home</span></button>
           <button type="button" class="sidebar-item ${currentTab === 'members' ? 'active' : ''}" data-owner-tab="members">${this.icon('users')}<span>Members</span></button>
@@ -577,25 +567,6 @@ const GymApp = {
     });
   },
 
-  async confirmResetDemo() {
-    const ok = await this.confirm('Reset all demo data back to the original sample showcase?', {
-      title: 'Reset Demo Data',
-      confirmText: 'Reset',
-      danger: true
-    });
-    if (!ok) return;
-    try {
-      const res = await this.request('/owner/demo/reset', { method: 'POST' });
-      this.toast(res.message || 'Demo data reset!', 'success');
-      window.dispatchEvent(new CustomEvent('sgm:demo-reset'));
-      if (this._currentPage() !== 'owner-dashboard.html') {
-        setTimeout(() => window.location.reload(), 400);
-      }
-    } catch (err) {
-      this.toast(err.message, 'error');
-    }
-  },
-
   async logout() {
     try {
       await this.request('/auth/logout', { method: 'POST' });
@@ -608,9 +579,7 @@ const GymApp = {
 
   async loadBranding() {
     try {
-      const user = this.getStoredUser();
-      const useAuth = Boolean(user?.is_demo && this.getToken());
-      const { gym } = await this.request('/public/gym', { auth: useAuth });
+      const { gym } = await this.request('/public/gym', { auth: false });
       document.querySelectorAll('[data-gym-name]').forEach((el) => {
         el.textContent = gym.gym_name || 'Simple Gym';
       });
@@ -709,7 +678,6 @@ const GymApp = {
       const { receipt } = await this.request(`/payments/${paymentId}/receipt`);
       const html = `
         <div class="receipt-box">
-          ${receipt.is_demo ? `<div class="alert alert-warning" style="margin-bottom:0.75rem"><strong>DEMO RECEIPT</strong> — Not a real transaction.</div>` : ''}
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;margin-bottom:0.75rem;border-bottom:2px solid var(--border-strong);padding-bottom:0.65rem;flex-wrap:wrap">
             <div>
               <h3 style="margin:0">${this.escapeHtml(receipt.gym?.gym_name || 'Gym')}</h3>

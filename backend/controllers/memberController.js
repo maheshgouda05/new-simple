@@ -150,7 +150,6 @@ async function getOccupancy(_req, res, next) {
     if (error) throw error;
     res.json({
       count: count || 0,
-      isDemo: false,
       updatedAt: new Date().toISOString()
     });
   } catch (err) {

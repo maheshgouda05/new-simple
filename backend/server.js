@@ -5,7 +5,6 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { isSupabaseConfigured, isRazorpayConfigured } = require('./config/supabase');
-const { isDemoEnabled } = require('./demo/demoAuth');
 const { errorHandler } = require('./middleware/auth');
 
 const authRoutes = require('./routes/authRoutes');
@@ -66,7 +65,6 @@ app.get('/api/health', (_req, res) => {
     status: 'ok',
     supabaseConfigured: isSupabaseConfigured,
     razorpayConfigured: isRazorpayConfigured,
-    demoModeEnabled: isDemoEnabled(),
     timestamp: new Date().toISOString()
   });
 });

@@ -4,11 +4,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = await GymApp.requireSession({ role: 'owner' });
   if (!user) return;
 
-  if (user.is_demo) {
-    document.getElementById('owner-demo-badge')?.classList.remove('hidden');
-    document.getElementById('btn-simulate-scan')?.classList.remove('hidden');
-  }
-
   let cachedMembers = [];
   let cachedPlans = [];
   let cachedDevices = [];
@@ -33,7 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     const titleEl = document.getElementById('owner-page-title');
     if (titleEl) {
-      titleEl.innerHTML = `${TAB_TITLES[valid]} ${user.is_demo ? '<span id="owner-demo-badge" class="demo-pill">DEMO</span>' : ''}`;
+      titleEl.textContent = TAB_TITLES[valid];
     }
     GymApp.setOwnerTabActive(valid);
     history.replaceState(null, '', `#${valid}`);
@@ -1117,26 +1112,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (err) {
       GymApp.toast(err.message, 'error');
     }
-  });
-
-  document.getElementById('btn-simulate-scan')?.addEventListener('click', async () => {
-    try {
-      const res = await GymApp.request('/owner/devices/simulate-scan', { method: 'POST' });
-      GymApp.toast(res.message, res.recorded ? 'success' : 'info');
-      loadDevices();
-      loadOverview();
-    } catch (err) {
-      GymApp.toast(err.message, 'error');
-    }
-  });
-
-  window.addEventListener('sgm:demo-reset', () => {
-    cachedMembers = [];
-    cachedPlans = [];
-    cachedDevices = [];
-    GymApp.loadBranding();
-    const activeTab = (window.location.hash.replace('#', '') || 'overview');
-    switchTab(TAB_TITLES[activeTab] ? activeTab : 'overview');
   });
 
   // Load initial tab based on URL hash

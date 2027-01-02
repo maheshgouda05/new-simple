@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = await GymApp.requireSession();
   if (!user) return;
 
-  document.getElementById('profile-role').textContent = user.is_demo ? `${user.role} (DEMO)` : user.role;
+  document.getElementById('profile-role').textContent = user.role;
   document.getElementById('prof-email').value = user.email || '';
   document.getElementById('prof-code').value = user.member_code || (user.role === 'owner' ? 'OWNER' : '—');
   document.getElementById('prof-name').value = user.full_name || '';
@@ -33,18 +33,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  const pwForm = document.getElementById('password-form');
-  if (user.is_demo && pwForm) {
-    const notice = document.createElement('div');
-    notice.className = 'alert alert-warning';
-    notice.textContent = 'Password changes are disabled for the shared Demo Admin account.';
-    pwForm.insertAdjacentElement('beforebegin', notice);
-    pwForm.querySelectorAll('input, button').forEach((el) => { el.disabled = true; });
-  }
-
-  pwForm.addEventListener('submit', async (e) => {
+  document.getElementById('password-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (user.is_demo) return;
     const p1 = document.getElementById('new-password').value;
     const p2 = document.getElementById('confirm-password').value;
     if (p1 !== p2) return GymApp.toast('Passwords do not match.', 'error');

@@ -13,10 +13,8 @@ const authLimiter = rateLimit({
   message: { error: 'Too many authentication attempts. Please try again in 15 minutes.' }
 });
 
-router.get('/demo-info', authController.getDemoInfo);
-router.post('/demo-login', authLimiter, authController.demoLogin);
 router.post('/register', ensureSupabase, authLimiter, authController.register);
-router.post('/login', authLimiter, authController.login);
+router.post('/login', ensureSupabase, authLimiter, authController.login);
 router.post('/forgot-password', ensureSupabase, authLimiter, authController.forgotPassword);
 router.post('/setup-owner', ensureSupabase, authLimiter, authController.setupOwner);
 

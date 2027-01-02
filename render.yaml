@@ -27,9 +27,3 @@ services:
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
-      - key: DEMO_MODE_ENABLED
-        value: "true"
-      - key: DEMO_ADMIN_EMAIL
-        value: demo.admin@ironpeakdemo.com
-      - key: DEMO_ADMIN_PASSWORD
-        value: DemoGym@2026!
