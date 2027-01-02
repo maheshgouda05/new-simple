@@ -191,19 +191,62 @@ const GymApp = {
       return null;
     }
     try {
-      const { user } = await this.request('/auth/me');
+      const { user, isDemo } = await this.request('/auth/me');
+      if (isDemo) user.is_demo = true;
       localStorage.setItem(USER_KEY, JSON.stringify(user));
       if (role && user.role !== role) {
         window.location.href = user.role === 'owner' ? 'owner-dashboard.html' : 'member-dashboard.html';
         return null;
       }
       this.renderAuthNav(user);
+      if (user.is_demo) {
+        this.renderDemoBanner();
+        this.loadBranding();
+      }
       return user;
     } catch {
       this.clearSession();
       window.location.href = 'login.html';
       return null;
     }
+  },
+
+  renderDemoBanner() {
+    if (document.getElementById('sgm-demo-banner')) return;
+    const header = document.querySelector('header.navbar');
+    if (!header) return;
+    const banner = document.createElement('div');
+    banner.id = 'sgm-demo-banner';
+    banner.className = 'demo-banner no-print';
+    banner.innerHTML = `
+      <div class="container demo-banner-inner">
+        <div class="demo-banner-text">
+          <span class="demo-pill">DEMO MODE</span>
+          <span>Viewing isolated sample data — changes will <strong>not</strong> affect real gym records, settings, or payments.</span>
+        </div>
+        <button type="button" class="btn-reset-demo" id="sgm-reset-demo-btn">Reset Demo Data</button>
+      </div>
+    `;
+    header.insertAdjacentElement('afterend', banner);
+    banner.querySelector('#sgm-reset-demo-btn').addEventListener('click', async () => {
+      if (!confirm('Reset all demo members, plans, attendance, payments, settings, announcements, and devices back to the original sample dataset?')) return;
+      const btn = banner.querySelector('#sgm-reset-demo-btn');
+      btn.disabled = true;
+      btn.textContent = 'Resetting...';
+      try {
+        const res = await this.request('/owner/demo/reset', { method: 'POST' });
+        this.toast(res.message || 'Demo data reset!', 'success');
+        window.dispatchEvent(new CustomEvent('sgm:demo-reset'));
+        if (!window.location.pathname.endsWith('owner-dashboard.html')) {
+          setTimeout(() => window.location.reload(), 500);
+        }
+      } catch (err) {
+        this.toast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Reset Demo Data';
+      }
+    });
   },
 
   renderAuthNav(user) {
@@ -248,7 +291,10 @@ const GymApp = {
 
   async loadBranding() {
     try {
-      const { gym } = await this.request('/public/gym', { auth: false });
+      // Send auth token when logged in as demo so demo gym settings stay isolated and reflected
+      const user = this.getStoredUser();
+      const useAuth = Boolean(user?.is_demo && this.getToken());
+      const { gym } = await this.request('/public/gym', { auth: useAuth });
       document.querySelectorAll('[data-gym-name]').forEach((el) => {
         el.textContent = gym.gym_name || 'Simple Gym';
       });
@@ -304,6 +350,7 @@ const GymApp = {
       const { receipt } = await this.request(`/payments/${paymentId}/receipt`);
       const html = `
         <div class="receipt-box">
+          ${receipt.is_demo ? `<div class="alert alert-warning" style="margin-bottom:0.85rem"><strong>DEMO RECEIPT:</strong> Sample record only — no real money was charged or received.</div>` : ''}
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;border-bottom:2px solid #0f172a;padding-bottom:0.75rem">
             <div>
               <h2 style="margin:0">${this.escapeHtml(receipt.gym?.gym_name || 'Gym')}</h2>

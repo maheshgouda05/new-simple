@@ -7,6 +7,7 @@ const {
   isValidDateStr,
   logActivity
 } = require('../config/supabase');
+const { buildOverviewCharts } = require('./chartHelper');
 
 // Helper to determine each member's current effective membership status
 function computeMemberStatus(memberMemberships, today) {
@@ -24,8 +25,11 @@ async function getOverview(_req, res, next) {
   try {
     const today = getTodayISO();
     const monthStart = `${today.slice(0, 7)}-01`;
+    const [ty, tm, td] = today.split('-').map(Number);
+    const sixMonthsStart = new Date(Date.UTC(ty, tm - 6, 1)).toISOString().slice(0, 10);
+    const fourteenDaysStart = new Date(Date.UTC(ty, tm - 1, td - 13)).toISOString().slice(0, 10);
 
-    const [membersRes, membershipsRes, todayAttRes, monthPayRes, pendingPayRes, announcementsRes, logsRes] = await Promise.all([
+    const [membersRes, membershipsRes, todayAttRes, recentAttRes, monthPayRes, sixMonthPayRes, pendingPayRes, announcementsRes, logsRes] = await Promise.all([
       supabaseAdmin
         .from('profiles')
         .select('id, full_name, email, phone, member_code, is_active, created_at')
@@ -39,10 +43,21 @@ async function getOverview(_req, res, next) {
         .select('id', { count: 'exact', head: true })
         .eq('attendance_date', today),
       supabaseAdmin
+        .from('attendance')
+        .select('attendance_date, source')
+        .gte('attendance_date', fourteenDaysStart)
+        .lte('attendance_date', today),
+      supabaseAdmin
         .from('payments')
         .select('amount')
         .eq('status', 'completed')
         .gte('payment_date', monthStart)
+        .lte('payment_date', today),
+      supabaseAdmin
+        .from('payments')
+        .select('amount, method, status, payment_date')
+        .eq('status', 'completed')
+        .gte('payment_date', sixMonthsStart)
         .lte('payment_date', today),
       supabaseAdmin
         .from('payments')
@@ -63,7 +78,9 @@ async function getOverview(_req, res, next) {
     if (membersRes.error) throw membersRes.error;
     if (membershipsRes.error) throw membershipsRes.error;
     if (todayAttRes.error) throw todayAttRes.error;
+    if (recentAttRes.error) throw recentAttRes.error;
     if (monthPayRes.error) throw monthPayRes.error;
+    if (sixMonthPayRes.error) throw sixMonthPayRes.error;
     if (pendingPayRes.error) throw pendingPayRes.error;
 
     const members = membersRes.data || [];
@@ -73,13 +90,19 @@ async function getOverview(_req, res, next) {
       byMember.get(ms.member_id).push(ms);
     }
 
+    const pendingMemberIds = new Set((pendingPayRes.data || []).map((p) => p.member_id));
+
     let activeMembers = 0;
     let expiredMembers = 0;
+    let pendingMembers = 0;
+    const memberStatusMap = new Map();
+
     const recentMembers = members.slice(0, 6).map((m) => {
       const info = computeMemberStatus(byMember.get(m.id), today);
+      const effectiveStatus = info.status !== 'active' && pendingMemberIds.has(m.id) ? 'pending' : info.status;
       return {
         ...m,
-        membership_status: info.status,
+        membership_status: effectiveStatus,
         plan_name: info.latest?.membership_plans?.name || null,
         expiry_date: info.latest?.expiry_date || null
       };
@@ -87,23 +110,37 @@ async function getOverview(_req, res, next) {
 
     for (const m of members) {
       const info = computeMemberStatus(byMember.get(m.id), today);
-      if (m.is_active && info.status === 'active') activeMembers += 1;
-      else if (info.status === 'expired') expiredMembers += 1;
+      const effectiveStatus = info.status !== 'active' && pendingMemberIds.has(m.id) ? 'pending' : info.status;
+      memberStatusMap.set(m.id, effectiveStatus);
+      if (m.is_active && effectiveStatus === 'active') activeMembers += 1;
+      else if (effectiveStatus === 'expired') expiredMembers += 1;
+      else if (effectiveStatus === 'pending') pendingMembers += 1;
     }
 
     const monthlyRevenue = (monthPayRes.data || []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
     const pendingAmount = (pendingPayRes.data || []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
 
+    const charts = buildOverviewCharts({
+      memberships: membershipsRes.data || [],
+      memberStatusMap,
+      attendance: recentAttRes.data || [],
+      payments: sixMonthPayRes.data || [],
+      today
+    });
+
     res.json({
+      isDemo: false,
       stats: {
         totalMembers: members.length,
         activeMembers,
         expiredMembers,
+        pendingMembers,
         todayAttendance: todayAttRes.count || 0,
         monthlyRevenue: Number(monthlyRevenue.toFixed(2)),
         pendingPaymentsCount: (pendingPayRes.data || []).length,
         pendingPaymentsAmount: Number(pendingAmount.toFixed(2))
       },
+      charts,
       recentMembers,
       announcements: announcementsRes.data || [],
       recentActivity: logsRes.data || []

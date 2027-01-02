@@ -1,4 +1,6 @@
 const { supabaseAdmin, isSupabaseConfigured, hashApiKey, safeEqual } = require('../config/supabase');
+const { inspectDemoToken, getDemoUserProfile } = require('../demo/demoAuth');
+const { getStore } = require('../demo/demoStore');
 
 function ensureSupabase(req, res, next) {
   if (!isSupabaseConfigured || !supabaseAdmin) {
@@ -9,12 +11,9 @@ function ensureSupabase(req, res, next) {
   next();
 }
 
-// Verify Supabase JWT from Authorization: Bearer <token> and load authoritative profile from DB
+// Verify either a server-signed Demo Admin JWT (isolated sandbox) OR a Supabase JWT
+// and load the authoritative profile from the corresponding store.
 async function requireAuth(req, res, next) {
-  if (!isSupabaseConfigured || !supabaseAdmin) {
-    return res.status(503).json({ error: 'Database is not configured yet.' });
-  }
-
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Authentication required. Please log in.' });
@@ -23,6 +22,27 @@ async function requireAuth(req, res, next) {
   const token = header.slice(7).trim();
   if (!token) {
     return res.status(401).json({ error: 'Missing access token.' });
+  }
+
+  // 1. Check for server-signed Demo Admin JWT first (works independently of Supabase)
+  const demoCheck = inspectDemoToken(token);
+  if (demoCheck.isDemoToken) {
+    if (!demoCheck.valid) {
+      return res.status(401).json({ error: demoCheck.error || 'Invalid demo session.' });
+    }
+    const sid = demoCheck.payload.sid;
+    const store = getStore(sid);
+    req.isDemo = true;
+    req.demoSessionId = sid;
+    req.accessToken = token;
+    req.profile = getDemoUserProfile(store.demoProfile);
+    req.user = { id: req.profile.id, email: req.profile.email, is_demo: true };
+    return next();
+  }
+
+  // 2. Otherwise verify real Supabase JWT against PostgreSQL
+  if (!isSupabaseConfigured || !supabaseAdmin) {
+    return res.status(503).json({ error: 'Database is not configured yet.' });
   }
 
   try {
@@ -45,6 +65,7 @@ async function requireAuth(req, res, next) {
       return res.status(403).json({ error: 'Your account has been deactivated. Contact the gym owner.' });
     }
 
+    req.isDemo = false;
     req.user = userData.user;
     req.profile = profile;
     req.accessToken = token;

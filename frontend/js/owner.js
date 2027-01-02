@@ -4,6 +4,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = await GymApp.requireSession({ role: 'owner' });
   if (!user) return;
 
+  if (user.is_demo) {
+    document.getElementById('owner-demo-badge')?.classList.remove('hidden');
+    document.getElementById('btn-simulate-scan')?.classList.remove('hidden');
+  }
+
   let cachedMembers = [];
   let cachedPlans = [];
   let cachedDevices = [];
@@ -96,10 +101,141 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (opt?.dataset.price) document.getElementById('pay-amount').value = opt.dataset.price;
   });
 
-  // ---------- 1. OVERVIEW ----------
+  // ---------- 1. OVERVIEW & CHARTS ----------
+  function renderRevenueChart(series = []) {
+    const el = document.getElementById('chart-revenue');
+    if (!el) return;
+    if (!series.length) {
+      el.innerHTML = '<div class="empty-state">No revenue data yet.</div>';
+      return;
+    }
+    const maxVal = Math.max(1000, ...series.map((d) => Number(d.total || 0)));
+    const w = 520;
+    const h = 210;
+    const padL = 52;
+    const padB = 30;
+    const padT = 16;
+    const chartH = h - padB - padT;
+    const step = (w - padL - 12) / series.length;
+    const barW = Math.min(44, step * 0.62);
+
+    const gridLines = [0, 0.5, 1].map((f) => {
+      const y = padT + chartH - chartH * f;
+      const val = Math.round(maxVal * f);
+      const label = val >= 1000 ? `₹${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `₹${val}`;
+      return `<line x1="${padL}" y1="${y}" x2="${w - 8}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+              <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${label}</text>`;
+    }).join('');
+
+    const bars = series.map((d, i) => {
+      const cx = padL + step * i + step / 2;
+      const x = cx - barW / 2;
+      const cashH = (Number(d.cash || 0) / maxVal) * chartH;
+      const onlineH = (Number(d.online || 0) / maxVal) * chartH;
+      const cashY = padT + chartH - cashH;
+      const onlineY = cashY - onlineH;
+      return `
+        <g>
+          <title>${GymApp.escapeHtml(d.label)}: ${GymApp.formatMoney(d.total)} (Cash ${GymApp.formatMoney(d.cash)}, Online ${GymApp.formatMoney(d.online)})</title>
+          <rect x="${x}" y="${cashY}" width="${barW}" height="${Math.max(0, cashH)}" rx="3" fill="#0f172a" />
+          <rect x="${x}" y="${onlineY}" width="${barW}" height="${Math.max(0, onlineH)}" rx="3" fill="#f97316" />
+          <text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="11" fill="#475569">${GymApp.escapeHtml(d.label)}</text>
+        </g>`;
+    }).join('');
+
+    el.innerHTML = `<svg class="svg-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Monthly Revenue Trend">${gridLines}${bars}</svg>`;
+  }
+
+  function renderStatusDonut(breakdown = {}) {
+    const el = document.getElementById('chart-status');
+    if (!el) return;
+    const segments = [
+      { key: 'Active', val: Number(breakdown.active || 0), color: '#059669' },
+      { key: 'Pending', val: Number(breakdown.pending || 0), color: '#d97706' },
+      { key: 'Expired', val: Number(breakdown.expired || 0), color: '#dc2626' },
+      { key: 'No Plan', val: Number(breakdown.none || 0), color: '#94a3b8' }
+    ];
+    const total = segments.reduce((s, x) => s + x.val, 0);
+    if (!total) {
+      el.innerHTML = '<div class="empty-state">No members yet.</div>';
+      return;
+    }
+
+    const r = 56;
+    const c = 2 * Math.PI * r;
+    let offset = 0;
+    const arcs = segments.map((s) => {
+      if (!s.val) return '';
+      const dash = (s.val / total) * c;
+      const svg = `<circle cx="75" cy="75" r="${r}" fill="none" stroke="${s.color}" stroke-width="22" stroke-dasharray="${dash} ${c - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 75 75)"><title>${s.key}: ${s.val}</title></circle>`;
+      offset += dash;
+      return svg;
+    }).join('');
+
+    const legend = segments.map((s) => `
+      <div class="donut-item">
+        <span class="donut-item-left"><i class="legend-dot" style="background:${s.color};margin:0"></i>${s.key}</span>
+        <strong>${s.val}</strong>
+      </div>`).join('');
+
+    el.innerHTML = `
+      <div class="donut-wrap">
+        <svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="Membership Status Breakdown">
+          <circle cx="75" cy="75" r="${r}" fill="none" stroke="#f1f5f9" stroke-width="22" />
+          ${arcs}
+          <text x="75" y="72" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">${total}</text>
+          <text x="75" y="90" text-anchor="middle" font-size="11" fill="#64748b">Members</text>
+        </svg>
+        <div class="donut-list">${legend}</div>
+      </div>`;
+  }
+
+  function renderAttendanceChart(series = []) {
+    const el = document.getElementById('chart-attendance');
+    if (!el) return;
+    if (!series.length) {
+      el.innerHTML = '<div class="empty-state">No recent attendance yet.</div>';
+      return;
+    }
+    const maxVal = Math.max(5, ...series.map((d) => Number(d.count || 0)));
+    const w = 780;
+    const h = 185;
+    const padL = 34;
+    const padB = 28;
+    const padT = 14;
+    const chartH = h - padB - padT;
+    const step = (w - padL - 10) / series.length;
+    const barW = Math.min(30, step * 0.62);
+
+    const gridLines = [0, 0.5, 1].map((f) => {
+      const y = padT + chartH - chartH * f;
+      return `<line x1="${padL}" y1="${y}" x2="${w - 8}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+              <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b">${Math.round(maxVal * f)}</text>`;
+    }).join('');
+
+    const bars = series.map((d, i) => {
+      const cx = padL + step * i + step / 2;
+      const x = cx - barW / 2;
+      const devH = (Number(d.device || 0) / maxVal) * chartH;
+      const manH = (Number(d.manual || 0) / maxVal) * chartH;
+      const devY = padT + chartH - devH;
+      const manY = devY - manH;
+      const shortLbl = i % 2 === 0 || i === series.length - 1 ? d.label : '';
+      return `
+        <g>
+          <title>${GymApp.escapeHtml(d.label)}: ${d.count} check-ins (Device ${d.device}, Manual ${d.manual})</title>
+          <rect x="${x}" y="${devY}" width="${barW}" height="${Math.max(0, devH)}" rx="2" fill="#059669" />
+          <rect x="${x}" y="${manY}" width="${barW}" height="${Math.max(0, manH)}" rx="2" fill="#2563eb" />
+          ${shortLbl ? `<text x="${cx}" y="${h - 8}" text-anchor="middle" font-size="10" fill="#64748b">${GymApp.escapeHtml(shortLbl)}</text>` : ''}
+        </g>`;
+    }).join('');
+
+    el.innerHTML = `<svg class="svg-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Daily Attendance Trend">${gridLines}${bars}</svg>`;
+  }
+
   async function loadOverview() {
     try {
-      const { stats, recentMembers, recentActivity } = await GymApp.request('/owner/overview');
+      const { stats, charts, recentMembers, recentActivity } = await GymApp.request('/owner/overview');
       document.getElementById('ov-total').textContent = stats.totalMembers;
       document.getElementById('ov-active').textContent = stats.activeMembers;
       document.getElementById('ov-expired').textContent = stats.expiredMembers;
@@ -107,6 +243,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('ov-revenue').textContent = GymApp.formatMoney(stats.monthlyRevenue);
       document.getElementById('ov-pending').textContent = stats.pendingPaymentsCount;
       document.getElementById('ov-pending-amt').textContent = `${GymApp.formatMoney(stats.pendingPaymentsAmount)} pending`;
+
+      renderRevenueChart(charts?.revenueTrend || []);
+      renderStatusDonut(charts?.membershipBreakdown || {});
+      renderAttendanceChart(charts?.attendanceTrend || []);
 
       document.getElementById('ov-recent-members').innerHTML = recentMembers.length
         ? `<table><thead><tr><th>Name</th><th>Plan</th><th>Status</th><th>Joined</th></tr></thead><tbody>
@@ -967,6 +1107,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (err) {
       GymApp.toast(err.message, 'error');
     }
+  });
+
+  document.getElementById('btn-simulate-scan')?.addEventListener('click', async () => {
+    try {
+      const res = await GymApp.request('/owner/devices/simulate-scan', { method: 'POST' });
+      GymApp.toast(res.message, res.recorded ? 'success' : 'info');
+      loadDevices();
+      loadOverview();
+    } catch (err) {
+      GymApp.toast(err.message, 'error');
+    }
+  });
+
+  window.addEventListener('sgm:demo-reset', () => {
+    cachedMembers = [];
+    cachedPlans = [];
+    cachedDevices = [];
+    GymApp.loadBranding();
+    const activeTab = document.querySelector('#owner-tabs .tab-btn.active')?.dataset.tab || 'overview';
+    switchTab(activeTab);
   });
 
   // Load initial tab based on URL hash

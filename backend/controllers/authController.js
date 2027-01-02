@@ -1,10 +1,20 @@
 const {
   supabaseAdmin,
   createAuthClient,
+  isSupabaseConfigured,
   safeEqual,
   isValidEmail,
   logActivity
 } = require('../config/supabase');
+const {
+  isDemoEnabled,
+  getDemoCredentials,
+  isDemoEmail,
+  verifyDemoCredentials,
+  getDemoUserProfile,
+  createDemoSession
+} = require('../demo/demoAuth');
+const { getStore, deleteStore } = require('../demo/demoStore');
 
 // Open registration creates MEMBER accounts only. Never accepts role from client.
 async function register(req, res, next) {
@@ -81,6 +91,27 @@ async function login(req, res, next) {
       return res.status(400).json({ error: 'Please enter both email and password.' });
     }
 
+    // Intercept dedicated Demo Admin account strictly on the backend —
+    // never touches real Supabase auth or production tables.
+    if (isDemoEmail(email)) {
+      if (!verifyDemoCredentials(email, password)) {
+        return res.status(401).json({ error: 'Invalid email or password.' });
+      }
+      const { sessionId, session } = createDemoSession();
+      const store = getStore(sessionId);
+      return res.json({
+        session,
+        user: getDemoUserProfile(store.demoProfile),
+        isDemo: true
+      });
+    }
+
+    if (!isSupabaseConfigured || !supabaseAdmin) {
+      return res.status(503).json({
+        error: 'Database is not configured yet for real accounts. You can still use Demo Admin Login to explore the MVP.'
+      });
+    }
+
     const authClient = createAuthClient();
     const { data, error } = await authClient.auth.signInWithPassword({ email, password });
 
@@ -108,14 +139,48 @@ async function login(req, res, next) {
         refresh_token: data.session.refresh_token,
         expires_at: data.session.expires_at
       },
-      user: profile
+      user: profile,
+      isDemo: false
     });
   } catch (err) {
     next(err);
   }
 }
 
+// Public metadata for displaying safe Demo Admin credentials on login.html
+function getDemoInfo(_req, res) {
+  if (!isDemoEnabled()) {
+    return res.json({ enabled: false });
+  }
+  const creds = getDemoCredentials();
+  res.json({
+    enabled: true,
+    email: creds.email,
+    password: creds.password,
+    label: 'Demo Admin (Read/Write Isolated Sandbox)'
+  });
+}
+
+// Dedicated backend authentication endpoint for the "Demo Admin Login" button
+function demoLogin(_req, res) {
+  if (!isDemoEnabled()) {
+    return res.status(403).json({ error: 'Demo Admin Login is currently disabled.' });
+  }
+  const { sessionId, session } = createDemoSession();
+  const store = getStore(sessionId);
+  res.json({
+    message: 'Signed in to isolated Demo Admin sandbox.',
+    session,
+    user: getDemoUserProfile(store.demoProfile),
+    isDemo: true
+  });
+}
+
 async function logout(req, res) {
+  if (req.isDemo) {
+    deleteStore(req.demoSessionId);
+    return res.json({ message: 'Demo session ended and sandbox cleared.' });
+  }
   // Supabase JWTs are stateless on the API; client clears stored tokens.
   try {
     if (req.accessToken && supabaseAdmin) {
@@ -128,7 +193,7 @@ async function logout(req, res) {
 }
 
 async function me(req, res) {
-  res.json({ user: req.profile });
+  res.json({ user: req.profile, isDemo: Boolean(req.isDemo) });
 }
 
 async function forgotPassword(req, res, next) {
@@ -155,6 +220,12 @@ async function forgotPassword(req, res, next) {
 
 async function updatePassword(req, res, next) {
   try {
+    if (req.isDemo) {
+      return res.status(403).json({
+        error: 'Password changes are disabled for the shared Demo Admin account.'
+      });
+    }
+
     const newPassword = String(req.body.new_password || '');
     if (newPassword.length < 8 || newPassword.length > 72) {
       return res.status(400).json({ error: 'New password must be between 8 and 72 characters.' });
@@ -254,4 +325,4 @@ async function setupOwner(req, res, next) {
   }
 }
 
-module.exports = { register, login, logout, me, forgotPassword, updatePassword, setupOwner };
+module.exports = { register, login, demoLogin, getDemoInfo, logout, me, forgotPassword, updatePassword, setupOwner };

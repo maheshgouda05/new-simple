@@ -21,7 +21,7 @@
   <main class="container page-main">
     <div class="page-header">
       <div>
-        <h1>Owner Dashboard</h1>
+        <h1>Owner Dashboard <span id="owner-demo-badge" class="demo-pill hidden" style="vertical-align:middle">DEMO</span></h1>
         <p>Manage members, plans, attendance, payments, gym settings, reports, and fingerprint devices.</p>
       </div>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
@@ -54,6 +54,34 @@
         <div class="stat-card"><div class="stat-label">Pending Payments</div><div class="stat-value" id="ov-pending">0</div><div class="stat-sub" id="ov-pending-amt">₹0</div></div>
       </div>
 
+      <div class="charts-grid">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>Monthly Revenue (Last 6 Months)</h3>
+            <div class="chart-legend">
+              <span><i class="legend-dot" style="background:#f97316"></i>Online</span>
+              <span><i class="legend-dot" style="background:#0f172a"></i>Cash</span>
+            </div>
+          </div>
+          <div id="chart-revenue"><div class="loading-state">Loading chart...</div></div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-header"><h3>Membership Status</h3></div>
+          <div id="chart-status"><div class="loading-state">Loading chart...</div></div>
+        </div>
+      </div>
+
+      <div class="card chart-card mb-2">
+        <div class="card-header">
+          <h3>Daily Attendance (Last 14 Days)</h3>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#059669"></i>Device</span>
+            <span><i class="legend-dot" style="background:#2563eb"></i>Manual</span>
+          </div>
+        </div>
+        <div id="chart-attendance"><div class="loading-state">Loading chart...</div></div>
+      </div>
+
       <div class="grid grid-2">
         <div class="card">
           <div class="card-header">
@@ -81,6 +109,7 @@
           <select id="members-status-filter" class="form-control" style="max-width:200px">
             <option value="all">All Statuses</option>
             <option value="active">Active Membership</option>
+            <option value="pending">Pending Payment</option>
             <option value="expired">Expired Membership</option>
             <option value="none">No Plan Assigned</option>
             <option value="inactive">Deactivated Accounts</option>
@@ -108,6 +137,7 @@
             <select id="ms-filter" class="form-control" style="min-height:34px;padding:0.25rem 0.6rem;width:auto">
               <option value="all">All</option>
               <option value="active">Active</option>
+              <option value="pending">Pending</option>
               <option value="expiring">Expiring in 7 Days</option>
               <option value="expired">Expired</option>
             </select>
@@ -315,7 +345,10 @@
       </div>
 
       <div class="card mb-2">
-        <div class="card-header"><h3>Registered Devices</h3></div>
+        <div class="card-header">
+          <h3>Registered Devices</h3>
+          <button type="button" class="btn btn-sm btn-success hidden" id="btn-simulate-scan">Simulate Fingerprint Scan (Demo)</button>
+        </div>
         <div id="devices-table" class="table-wrap"><div class="loading-state">Loading...</div></div>
       </div>
 
