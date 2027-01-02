@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = await GymApp.requireSession();
   if (!user) return;
 
-  if (user.role === 'owner') {
+  if (GymApp.isStaff(user)) {
     document.getElementById('ms-page-title').textContent = 'Memberships';
     document.getElementById('ms-owner-view').classList.remove('hidden');
     loadOwnerView();

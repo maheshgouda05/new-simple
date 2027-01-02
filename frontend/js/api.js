@@ -42,6 +42,7 @@ const ICONS = {
   pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
   phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
   userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'
 };
 
@@ -338,8 +339,12 @@ const GymApp = {
     URL.revokeObjectURL(url);
   },
 
+  isStaff(user) {
+    return Boolean(user && (user.role === 'owner' || user.role === 'admin'));
+  },
+
   // ---------- Authoritative Session Check & App Shell ----------
-  async requireSession({ role = null } = {}) {
+  async requireSession({ role = null, roles = null } = {}) {
     if (!this.getToken()) {
       window.location.href = 'login.html';
       return null;
@@ -347,8 +352,9 @@ const GymApp = {
     try {
       const { user } = await this.request('/auth/me');
       localStorage.setItem(USER_KEY, JSON.stringify(user));
-      if (role && user.role !== role) {
-        window.location.href = user.role === 'owner' ? 'owner-dashboard.html' : 'member-dashboard.html';
+      const allowedRoles = Array.isArray(roles) ? roles : (role ? [role] : null);
+      if (allowedRoles && !allowedRoles.includes(user.role)) {
+        window.location.href = this.isStaff(user) ? 'owner-dashboard.html' : 'member-dashboard.html';
         return null;
       }
       this.renderAppShell(user);
@@ -384,6 +390,7 @@ const GymApp = {
       reports: 'more',
       announcements: 'more',
       devices: 'more',
+      admins: 'more',
       settings: 'more'
     };
     const activeBottom = mapBottom[tab] || 'more';
@@ -398,7 +405,8 @@ const GymApp = {
   renderAppShell(user) {
     document.body.classList.add('has-app-shell');
     const page = this._currentPage();
-    const isOwner = user.role === 'owner';
+    const isStaff = this.isStaff(user);
+    const isOwnerOnly = user.role === 'owner';
 
     // Hide legacy desktop nav links (sidebar + bottom nav replace them with zero duplication)
     const oldNav = document.getElementById('nav-links');
@@ -436,7 +444,7 @@ const GymApp = {
     sidebar.id = 'sgm-sidebar';
     sidebar.className = 'app-sidebar no-print';
 
-    if (isOwner) {
+    if (isStaff) {
       const currentTab = page === 'owner-dashboard.html' ? (window.location.hash.replace('#', '') || 'overview') : '';
       sidebar.innerHTML = `
         <a href="owner-dashboard.html#overview" class="sidebar-brand">
@@ -453,7 +461,10 @@ const GymApp = {
           <button type="button" class="sidebar-item ${currentTab === 'reports' ? 'active' : ''}" data-owner-tab="reports">${this.icon('chart')}<span>Reports</span></button>
           <button type="button" class="sidebar-item ${currentTab === 'announcements' ? 'active' : ''}" data-owner-tab="announcements">${this.icon('bell')}<span>Announcements</span></button>
           <button type="button" class="sidebar-item ${currentTab === 'devices' ? 'active' : ''}" data-owner-tab="devices">${this.icon('fingerprint')}<span>Devices</span></button>
-          <button type="button" class="sidebar-item ${currentTab === 'settings' ? 'active' : ''}" data-owner-tab="settings">${this.icon('settings')}<span>Settings</span></button>
+          ${isOwnerOnly ? `
+            <button type="button" class="sidebar-item ${currentTab === 'admins' ? 'active' : ''}" data-owner-tab="admins">${this.icon('shield')}<span>Admins</span></button>
+            <button type="button" class="sidebar-item ${currentTab === 'settings' ? 'active' : ''}" data-owner-tab="settings">${this.icon('settings')}<span>Settings</span></button>
+          ` : ''}
           <a href="profile.html" class="sidebar-item ${page === 'profile.html' ? 'active' : ''}">${this.icon('user')}<span>Profile</span></a>
         </nav>
         <div class="sidebar-footer">
@@ -496,7 +507,7 @@ const GymApp = {
     bottomNav.className = 'bottom-nav no-print';
     bottomNav.setAttribute('aria-label', 'Bottom navigation');
 
-    if (isOwner) {
+    if (isStaff) {
       bottomNav.innerHTML = `
         <button type="button" class="bottom-nav-item" data-bottom-key="overview">${this.icon('home')}<span>Home</span></button>
         <button type="button" class="bottom-nav-item" data-bottom-key="members">${this.icon('users')}<span>Members</span></button>
@@ -536,6 +547,7 @@ const GymApp = {
     const page = this._currentPage();
     const tab = page === 'owner-dashboard.html' ? (window.location.hash.replace('#', '') || 'overview') : '';
     const isDark = this.getTheme() === 'dark';
+    const isOwnerOnly = user?.role === 'owner';
 
     const html = `
       <div class="sheet-list">
@@ -543,7 +555,10 @@ const GymApp = {
         <button type="button" class="sheet-item ${tab === 'reports' ? 'active' : ''}" data-sheet-tab="reports">${this.icon('chart')}<span>Reports &amp; CSV</span></button>
         <button type="button" class="sheet-item ${tab === 'announcements' ? 'active' : ''}" data-sheet-tab="announcements">${this.icon('bell')}<span>Announcements</span></button>
         <button type="button" class="sheet-item ${tab === 'devices' ? 'active' : ''}" data-sheet-tab="devices">${this.icon('fingerprint')}<span>Fingerprint Devices</span></button>
-        <button type="button" class="sheet-item ${tab === 'settings' ? 'active' : ''}" data-sheet-tab="settings">${this.icon('settings')}<span>Gym Settings</span></button>
+        ${isOwnerOnly ? `
+          <button type="button" class="sheet-item ${tab === 'admins' ? 'active' : ''}" data-sheet-tab="admins">${this.icon('shield')}<span>Admin Management</span></button>
+          <button type="button" class="sheet-item ${tab === 'settings' ? 'active' : ''}" data-sheet-tab="settings">${this.icon('settings')}<span>Gym Settings</span></button>
+        ` : ''}
         <div class="sheet-divider"></div>
         <a href="profile.html" class="sheet-item ${page === 'profile.html' ? 'active' : ''}">${this.icon('user')}<span>Profile</span></a>
         <a href="index.html" class="sheet-item">${this.icon('globe')}<span>Public Website</span></a>

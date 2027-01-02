@@ -473,7 +473,7 @@ async function getReceipt(req, res, next) {
     if (payRes.error || !payRes.data) return res.status(404).json({ error: 'Payment not found.' });
     const payment = payRes.data;
 
-    if (req.profile.role !== 'owner' && payment.member_id !== req.user.id) {
+    if (!['owner', 'admin'].includes(req.profile.role) && payment.member_id !== req.user.id) {
       return res.status(403).json({ error: 'You can only view your own payment receipts.' });
     }
 

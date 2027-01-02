@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = await GymApp.requireSession();
   if (!user) return;
 
-  if (user.role === 'owner') {
+  if (GymApp.isStaff(user)) {
     document.getElementById('pay-renew-cta').classList.add('hidden');
     document.getElementById('pay-owner-toolbar').classList.remove('hidden');
 

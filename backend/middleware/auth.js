@@ -55,9 +55,18 @@ async function requireAuth(req, res, next) {
 }
 
 // Must be used AFTER requireAuth. NEVER trusts role from request body/headers.
+// Strictly allows ONLY the main gym owner (blocks admins and members).
 function requireOwner(req, res, next) {
   if (!req.profile || req.profile.role !== 'owner') {
     return res.status(403).json({ error: 'Owner access required.' });
+  }
+  next();
+}
+
+// Allows active 'owner' OR 'admin' staff accounts (blocks members).
+function requireAdminOrOwner(req, res, next) {
+  if (!req.profile || !['owner', 'admin'].includes(req.profile.role)) {
+    return res.status(403).json({ error: 'Admin or owner access required.' });
   }
   next();
 }
@@ -116,4 +125,4 @@ function errorHandler(err, req, res, _next) {
   });
 }
 
-module.exports = { ensureSupabase, requireAuth, requireOwner, requireDeviceKey, errorHandler };
+module.exports = { ensureSupabase, requireAuth, requireOwner, requireAdminOrOwner, requireDeviceKey, errorHandler };

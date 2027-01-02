@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('profile-role').textContent = user.role;
   document.getElementById('prof-email').value = user.email || '';
-  document.getElementById('prof-code').value = user.member_code || (user.role === 'owner' ? 'OWNER' : '—');
+  document.getElementById('prof-code').value = user.member_code || (user.role === 'owner' ? 'OWNER' : user.role === 'admin' ? 'ADMIN' : '—');
   document.getElementById('prof-name').value = user.full_name || '';
   document.getElementById('prof-phone').value = user.phone || '';
   document.getElementById('prof-gender').value = user.gender || '';

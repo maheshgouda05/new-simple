@@ -254,6 +254,37 @@
       </div>
     </section>
 
+    <!-- ADMIN MANAGEMENT (OWNER ONLY) -->
+    <section class="tab-panel" id="tab-admins">
+      <div class="card mb-2">
+        <div class="card-header"><h3>Add Admin</h3></div>
+        <form id="admin-create-form" class="form-grid form-grid-2">
+          <div class="form-group">
+            <label for="adm-name">Full Name</label>
+            <input type="text" id="adm-name" class="form-control" maxlength="120" required>
+          </div>
+          <div class="form-group">
+            <label for="adm-phone">Phone (optional)</label>
+            <input type="tel" id="adm-phone" class="form-control" maxlength="30">
+          </div>
+          <div class="form-group">
+            <label for="adm-email">Email</label>
+            <input type="email" id="adm-email" class="form-control" required autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="adm-password">Password</label>
+            <input type="password" id="adm-password" class="form-control" minlength="8" maxlength="72" placeholder="Min 8 characters" required autocomplete="new-password">
+          </div>
+          <div><button type="submit" id="adm-submit" class="btn btn-primary btn-block">Create Admin</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>Admins</h3></div>
+        <div id="admins-table" class="table-wrap"><div class="loading-state">Loading...</div></div>
+      </div>
+    </section>
+
     <!-- GYM SETTINGS -->
     <section class="tab-panel" id="tab-settings">
       <div class="card">

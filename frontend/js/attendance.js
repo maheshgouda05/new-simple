@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = await GymApp.requireSession();
   if (!user) return;
 
-  if (user.role === 'owner') {
+  if (GymApp.isStaff(user)) {
     document.getElementById('att-page-title').textContent = 'Attendance';
     document.getElementById('att-owner-view').classList.remove('hidden');
     document.getElementById('p-att-date').value = GymApp.todayISO();

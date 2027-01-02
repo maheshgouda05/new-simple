@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // If user is already logged in, update navbar link to Dashboard
   const storedUser = GymApp.getStoredUser();
   if (GymApp.getToken() && storedUser) {
-    const dashUrl = storedUser.role === 'owner' ? 'owner-dashboard.html' : 'member-dashboard.html';
+    const dashUrl = GymApp.isStaff(storedUser) ? 'owner-dashboard.html' : 'member-dashboard.html';
     document.querySelectorAll('a[href="login.html"]').forEach((a) => {
       if (a.closest('.navbar')) {
         a.href = dashUrl;

@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
           auth: false
         });
         GymApp.saveSession(data.session, data.user);
-        window.location.href = data.user.role === 'owner' ? 'owner-dashboard.html' : 'member-dashboard.html';
+        window.location.href = GymApp.isStaff(data.user) ? 'owner-dashboard.html' : 'member-dashboard.html';
       } catch (err) {
         showAlert('login-alert', err.message, 'danger');
       } finally {

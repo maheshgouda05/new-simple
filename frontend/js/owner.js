@@ -1,8 +1,9 @@
 // Powers owner-dashboard.html (Full single-gym owner administration)
 document.addEventListener('DOMContentLoaded', async () => {
   GymApp.loadBranding();
-  const user = await GymApp.requireSession({ role: 'owner' });
+  const user = await GymApp.requireSession({ roles: ['owner', 'admin'] });
   if (!user) return;
+  const isOwnerOnly = user.role === 'owner';
 
   let cachedMembers = [];
   let cachedPlans = [];
@@ -16,13 +17,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     attendance: 'Attendance',
     payments: 'Payments',
     reports: 'Reports',
+    admins: 'Admins',
     settings: 'Settings',
     announcements: 'Announcements',
     devices: 'Devices'
   };
 
+  const OWNER_ONLY_TABS = new Set(['admins', 'settings']);
+
   const switchTab = (tabName) => {
-    const valid = TAB_TITLES[tabName] ? tabName : 'overview';
+    let valid = TAB_TITLES[tabName] ? tabName : 'overview';
+    if (OWNER_ONLY_TABS.has(valid) && !isOwnerOnly) {
+      GymApp.toast('Owner access required.', 'error');
+      valid = 'overview';
+    }
     document.querySelectorAll('.tab-panel').forEach((panel) => {
       panel.classList.toggle('active', panel.id === `tab-${valid}`);
     });
@@ -39,7 +47,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (valid === 'plans') { loadPlans(); loadMemberships(); }
     if (valid === 'attendance') { populateMemberSelects(); loadAttendance(); }
     if (valid === 'payments') { populateMemberSelects(); populatePlanSelects(); loadPayments(); }
-    if (valid === 'settings') loadSettings();
+    if (valid === 'admins' && isOwnerOnly) loadAdmins();
+    if (valid === 'settings' && isOwnerOnly) loadSettings();
     if (valid === 'announcements') loadAnnouncements();
     if (valid === 'devices') { populateMemberSelects(); loadDevices(); }
   };
@@ -886,6 +895,107 @@ document.addEventListener('DOMContentLoaded', async () => {
       GymApp.toast('CSV report downloaded.', 'success');
     } catch (err) {
       GymApp.toast(err.message, 'error');
+    }
+  });
+
+  // ---------- 6B. ADMIN MANAGEMENT (OWNER ONLY) ----------
+  async function loadAdmins() {
+    if (!isOwnerOnly) return;
+    try {
+      const { admins } = await GymApp.request('/owner/admins');
+      const box = document.getElementById('admins-table');
+      if (!box) return;
+      if (!admins.length) {
+        box.innerHTML = '<div class="empty-state">No admin accounts created yet.</div>';
+        return;
+      }
+
+      box.innerHTML = `
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Added</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${admins
+              .map(
+                (a) => `<tr>
+                  <td><strong>${GymApp.escapeHtml(a.full_name)}</strong></td>
+                  <td>${GymApp.escapeHtml(a.email)}</td>
+                  <td>${GymApp.escapeHtml(a.phone || '—')}</td>
+                  <td>${GymApp.badge(a.is_active ? 'active' : 'inactive')}</td>
+                  <td>${GymApp.formatDate(a.created_at)}</td>
+                  <td>
+                    <div class="actions-cell">
+                      <button type="button" class="btn btn-sm ${a.is_active ? 'btn-outline' : 'btn-success'}" data-toggle-admin="${a.id}" data-active="${a.is_active}">${a.is_active ? 'Deactivate' : 'Reactivate'}</button>
+                      <button type="button" class="btn btn-sm btn-danger" data-del-admin="${a.id}" data-name="${GymApp.escapeHtml(a.full_name)}">Remove</button>
+                    </div>
+                  </td>
+                </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>`;
+
+      box.querySelectorAll('[data-toggle-admin]').forEach((b) =>
+        b.addEventListener('click', async () => {
+          const nextActive = b.dataset.active !== 'true';
+          try {
+            const res = await GymApp.request(`/owner/admins/${b.dataset.toggleAdmin}`, {
+              method: 'PUT',
+              body: { is_active: nextActive }
+            });
+            GymApp.toast(res.message, 'success');
+            loadAdmins();
+          } catch (err) {
+            GymApp.toast(err.message, 'error');
+          }
+        })
+      );
+
+      box.querySelectorAll('[data-del-admin]').forEach((b) =>
+        b.addEventListener('click', async () => {
+          const ok = await GymApp.confirm(`Permanently remove admin account "${b.dataset.name}"?`, {
+            title: 'Remove Admin',
+            confirmText: 'Remove',
+            danger: true
+          });
+          if (!ok) return;
+          try {
+            const res = await GymApp.request(`/owner/admins/${b.dataset.delAdmin}`, { method: 'DELETE' });
+            GymApp.toast(res.message, 'success');
+            loadAdmins();
+          } catch (err) {
+            GymApp.toast(err.message, 'error');
+          }
+        })
+      );
+    } catch (err) {
+      GymApp.toast(err.message, 'error');
+    }
+  }
+
+  document.getElementById('admin-create-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!isOwnerOnly) return;
+    const btn = document.getElementById('adm-submit');
+    btn.disabled = true;
+    btn.textContent = 'Creating...';
+    try {
+      const res = await GymApp.request('/owner/admins', {
+        method: 'POST',
+        body: {
+          full_name: document.getElementById('adm-name').value.trim(),
+          phone: document.getElementById('adm-phone').value.trim(),
+          email: document.getElementById('adm-email').value.trim(),
+          password: document.getElementById('adm-password').value
+        }
+      });
+      e.target.reset();
+      GymApp.toast(res.message, 'success');
+      loadAdmins();
+    } catch (err) {
+      GymApp.toast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Create Admin';
     }
   });
 

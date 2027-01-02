@@ -26,7 +26,7 @@ create table if not exists public.profiles (
   email text not null unique,
   full_name text not null check (char_length(trim(full_name)) between 1 and 120),
   phone text not null default '' check (char_length(phone) <= 30),
-  role text not null default 'member' check (role in ('owner', 'member')),
+  role text not null default 'member' check (role in ('owner', 'admin', 'member')),
   member_code text unique,
   gender text not null default '' check (char_length(gender) <= 20),
   date_of_birth date,
@@ -114,7 +114,24 @@ as $$
   );
 $$;
 
--- Prevent non-owners (or direct client updates) from escalating role, changing is_active, member_code, or email
+-- Check if the currently authenticated user is an active gym owner OR admin
+create or replace function public.is_admin_or_owner()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.profiles
+    where id = auth.uid()
+      and role in ('owner', 'admin')
+      and is_active = true
+  );
+$$;
+
+-- Prevent non-owners (or direct client updates) from escalating role, changing is_active, member_code, or modifying owner/admin rows
 create or replace function public.prevent_profile_privilege_escalation()
 returns trigger
 language plpgsql
@@ -124,6 +141,9 @@ as $$
 begin
   -- Allow service_role / SQL editor (auth.uid() is null) or verified owner
   if auth.uid() is not null and not public.is_owner() then
+    if old.role in ('owner', 'admin') and old.id <> auth.uid() then
+      raise exception 'Only the gym owner can modify owner or admin accounts';
+    end if;
     if new.role is distinct from old.role then
       raise exception 'You are not allowed to change account role';
     end if;
@@ -133,7 +153,7 @@ begin
     if new.member_code is distinct from old.member_code then
       raise exception 'You are not allowed to change member code';
     end if;
-    if new.notes is distinct from old.notes then
+    if new.notes is distinct from old.notes and not public.is_admin_or_owner() then
       raise exception 'You are not allowed to change internal notes';
     end if;
   end if;
@@ -380,19 +400,24 @@ alter table public.activity_logs enable row level security;
 -- PROFILES
 drop policy if exists "profiles_select_own_or_owner" on public.profiles;
 create policy "profiles_select_own_or_owner" on public.profiles
-  for select using (id = auth.uid() or public.is_owner());
+  for select using (id = auth.uid() or public.is_admin_or_owner());
 
 drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own" on public.profiles
   for update using (id = auth.uid())
-  with check (id = auth.uid() and role = 'member');
+  with check (id = auth.uid() and role in ('member', 'admin', 'owner'));
 
 drop policy if exists "profiles_owner_all" on public.profiles;
 create policy "profiles_owner_all" on public.profiles
   for all using (public.is_owner())
   with check (public.is_owner());
 
--- GYM SETTINGS (public read, owner write)
+drop policy if exists "profiles_admin_members_all" on public.profiles;
+create policy "profiles_admin_members_all" on public.profiles
+  for update using (public.is_admin_or_owner() and role = 'member')
+  with check (public.is_admin_or_owner() and role = 'member');
+
+-- GYM SETTINGS (public read, strictly owner write)
 drop policy if exists "gym_settings_public_read" on public.gym_settings;
 create policy "gym_settings_public_read" on public.gym_settings
   for select using (true);
@@ -402,76 +427,76 @@ create policy "gym_settings_owner_write" on public.gym_settings
   for all using (public.is_owner())
   with check (public.is_owner());
 
--- MEMBERSHIP PLANS (public read active plans, owner write)
+-- MEMBERSHIP PLANS (public read active plans, owner or admin write)
 drop policy if exists "plans_public_read_active" on public.membership_plans;
 create policy "plans_public_read_active" on public.membership_plans
-  for select using (is_active = true or public.is_owner());
+  for select using (is_active = true or public.is_admin_or_owner());
 
 drop policy if exists "plans_owner_write" on public.membership_plans;
 create policy "plans_owner_write" on public.membership_plans
-  for all using (public.is_owner())
-  with check (public.is_owner());
+  for all using (public.is_admin_or_owner())
+  with check (public.is_admin_or_owner());
 
--- MEMBERSHIPS (members read own, owner full)
+-- MEMBERSHIPS (members read own, owner or admin full)
 drop policy if exists "memberships_member_read_own" on public.memberships;
 create policy "memberships_member_read_own" on public.memberships
-  for select using (member_id = auth.uid() or public.is_owner());
+  for select using (member_id = auth.uid() or public.is_admin_or_owner());
 
 drop policy if exists "memberships_owner_write" on public.memberships;
 create policy "memberships_owner_write" on public.memberships
-  for all using (public.is_owner())
-  with check (public.is_owner());
+  for all using (public.is_admin_or_owner())
+  with check (public.is_admin_or_owner());
 
--- ATTENDANCE (members read own, owner full)
+-- ATTENDANCE (members read own, owner or admin full)
 drop policy if exists "attendance_member_read_own" on public.attendance;
 create policy "attendance_member_read_own" on public.attendance
-  for select using (member_id = auth.uid() or public.is_owner());
+  for select using (member_id = auth.uid() or public.is_admin_or_owner());
 
 drop policy if exists "attendance_owner_write" on public.attendance;
 create policy "attendance_owner_write" on public.attendance
-  for all using (public.is_owner())
-  with check (public.is_owner());
+  for all using (public.is_admin_or_owner())
+  with check (public.is_admin_or_owner());
 
--- PAYMENTS (members read own, owner full)
+-- PAYMENTS (members read own, owner or admin full)
 drop policy if exists "payments_member_read_own" on public.payments;
 create policy "payments_member_read_own" on public.payments
-  for select using (member_id = auth.uid() or public.is_owner());
+  for select using (member_id = auth.uid() or public.is_admin_or_owner());
 
 drop policy if exists "payments_owner_write" on public.payments;
 create policy "payments_owner_write" on public.payments
-  for all using (public.is_owner())
-  with check (public.is_owner());
+  for all using (public.is_admin_or_owner())
+  with check (public.is_admin_or_owner());
 
--- FINGERPRINT DEVICES (owner only)
+-- FINGERPRINT DEVICES (owner or admin)
 drop policy if exists "devices_owner_only" on public.fingerprint_devices;
 create policy "devices_owner_only" on public.fingerprint_devices
-  for all using (public.is_owner())
-  with check (public.is_owner());
+  for all using (public.is_admin_or_owner())
+  with check (public.is_admin_or_owner());
 
--- FINGERPRINT ENROLLMENTS (owner only; members cannot see device IDs)
+-- FINGERPRINT ENROLLMENTS (owner or admin; members cannot see device IDs)
 drop policy if exists "enrollments_owner_only" on public.fingerprint_enrollments;
 create policy "enrollments_owner_only" on public.fingerprint_enrollments
-  for all using (public.is_owner())
-  with check (public.is_owner());
+  for all using (public.is_admin_or_owner())
+  with check (public.is_admin_or_owner());
 
--- ANNOUNCEMENTS (published visible to all signed-in/public, owner full)
+-- ANNOUNCEMENTS (published visible to all signed-in/public, owner or admin full)
 drop policy if exists "announcements_public_read" on public.announcements;
 create policy "announcements_public_read" on public.announcements
-  for select using (is_published = true or public.is_owner());
+  for select using (is_published = true or public.is_admin_or_owner());
 
 drop policy if exists "announcements_owner_write" on public.announcements;
 create policy "announcements_owner_write" on public.announcements
-  for all using (public.is_owner())
-  with check (public.is_owner());
+  for all using (public.is_admin_or_owner())
+  with check (public.is_admin_or_owner());
 
--- ACTIVITY LOGS (owner only)
+-- ACTIVITY LOGS (owner or admin)
 drop policy if exists "activity_logs_owner_read" on public.activity_logs;
 create policy "activity_logs_owner_read" on public.activity_logs
-  for select using (public.is_owner());
+  for select using (public.is_admin_or_owner());
 
 drop policy if exists "activity_logs_owner_insert" on public.activity_logs;
 create policy "activity_logs_owner_insert" on public.activity_logs
-  for insert with check (public.is_owner());
+  for insert with check (public.is_admin_or_owner());
 
 -- ============================================================================
 -- Table Grants (required on newer Supabase projects with strict defaults)

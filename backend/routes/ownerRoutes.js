@@ -1,20 +1,32 @@
 const express = require('express');
 const ownerController = require('../controllers/ownerController');
+const adminController = require('../controllers/adminController');
 const membershipController = require('../controllers/membershipController');
 const attendanceController = require('../controllers/attendanceController');
 const paymentController = require('../controllers/paymentController');
 const reportController = require('../controllers/reportController');
 const deviceController = require('../controllers/deviceController');
-const { requireAuth, requireOwner } = require('../middleware/auth');
+const { requireAuth, requireOwner, requireAdminOrOwner } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.use(requireAuth, requireOwner);
+// All routes under /api/owner require an active authenticated Owner OR Admin
+router.use(requireAuth, requireAdminOrOwner);
 
-// Overview & Settings
+// ---------- OWNER-ONLY ROUTES (Admins strictly receive 403) ----------
+// Admin Management
+router.get('/admins', requireOwner, adminController.listAdmins);
+router.post('/admins', requireOwner, adminController.createAdmin);
+router.put('/admins/:id', requireOwner, adminController.updateAdmin);
+router.delete('/admins/:id', requireOwner, adminController.deleteAdmin);
+
+// Gym Settings
+router.get('/settings', requireOwner, ownerController.getSettings);
+router.put('/settings', requireOwner, ownerController.updateSettings);
+
+// ---------- SHARED STAFF ROUTES (Owner + Admin) ----------
+// Overview
 router.get('/overview', ownerController.getOverview);
-router.get('/settings', ownerController.getSettings);
-router.put('/settings', ownerController.updateSettings);
 
 // Members
 router.get('/members', ownerController.listMembers);
