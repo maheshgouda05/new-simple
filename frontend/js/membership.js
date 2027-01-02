@@ -5,8 +5,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!user) return;
 
   if (user.role === 'owner') {
-    document.getElementById('ms-page-title').textContent = 'Memberships & Plans Overview';
-    document.getElementById('ms-page-sub').textContent = 'View all plans and member subscription expiry dates.';
+    document.getElementById('ms-page-title').textContent = 'Memberships';
     document.getElementById('ms-owner-view').classList.remove('hidden');
     loadOwnerView();
   } else {

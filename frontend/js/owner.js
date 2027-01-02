@@ -13,31 +13,65 @@ document.addEventListener('DOMContentLoaded', async () => {
   let cachedPlans = [];
   let cachedDevices = [];
 
-  // ---------- Tab Navigation ----------
-  const switchTab = (tabName) => {
-    document.querySelectorAll('#owner-tabs .tab-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === tabName);
-    });
-    document.querySelectorAll('.tab-panel').forEach((panel) => {
-      panel.classList.toggle('active', panel.id === `tab-${tabName}`);
-    });
-    history.replaceState(null, '', `#${tabName}`);
-
-    if (tabName === 'overview') loadOverview();
-    if (tabName === 'members') loadMembers();
-    if (tabName === 'plans') { loadPlans(); loadMemberships(); }
-    if (tabName === 'attendance') { populateMemberSelects(); loadAttendance(); }
-    if (tabName === 'payments') { populateMemberSelects(); populatePlanSelects(); loadPayments(); }
-    if (tabName === 'settings') loadSettings();
-    if (tabName === 'announcements') loadAnnouncements();
-    if (tabName === 'devices') { populateMemberSelects(); loadDevices(); }
+  // ---------- Tab Navigation (Synced with Sidebar & Mobile Bottom Nav) ----------
+  const TAB_TITLES = {
+    overview: 'Overview',
+    members: 'Members',
+    plans: 'Plans',
+    attendance: 'Attendance',
+    payments: 'Payments',
+    reports: 'Reports',
+    settings: 'Settings',
+    announcements: 'Announcements',
+    devices: 'Devices'
   };
 
-  document.querySelectorAll('#owner-tabs .tab-btn').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
+  const switchTab = (tabName) => {
+    const valid = TAB_TITLES[tabName] ? tabName : 'overview';
+    document.querySelectorAll('.tab-panel').forEach((panel) => {
+      panel.classList.toggle('active', panel.id === `tab-${valid}`);
+    });
+    const titleEl = document.getElementById('owner-page-title');
+    if (titleEl) {
+      titleEl.innerHTML = `${TAB_TITLES[valid]} ${user.is_demo ? '<span id="owner-demo-badge" class="demo-pill">DEMO</span>' : ''}`;
+    }
+    GymApp.setOwnerTabActive(valid);
+    history.replaceState(null, '', `#${valid}`);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+
+    if (valid === 'overview') loadOverview();
+    if (valid === 'members') loadMembers();
+    if (valid === 'plans') { loadPlans(); loadMemberships(); }
+    if (valid === 'attendance') { populateMemberSelects(); loadAttendance(); }
+    if (valid === 'payments') { populateMemberSelects(); populatePlanSelects(); loadPayments(); }
+    if (valid === 'settings') loadSettings();
+    if (valid === 'announcements') loadAnnouncements();
+    if (valid === 'devices') { populateMemberSelects(); loadDevices(); }
+  };
+
+  GymApp._onOwnerTabSelect = switchTab;
+
   document.querySelectorAll('[data-switch-tab]').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.switchTab));
+  });
+
+  // Mobile FAB Quick Actions Slide-Up Sheet
+  document.getElementById('owner-fab')?.addEventListener('click', () => {
+    GymApp.openSheet(
+      'Quick Actions',
+      `<div class="sheet-list">
+        <button type="button" class="sheet-item" id="qa-add-member">${GymApp.icon('userPlus')}<span>Add Member</span></button>
+        <button type="button" class="sheet-item" id="qa-attendance">${GymApp.icon('calendar')}<span>Mark Attendance</span></button>
+        <button type="button" class="sheet-item" id="qa-payment">${GymApp.icon('card')}<span>Record Cash Payment</span></button>
+        <button type="button" class="sheet-item" id="qa-assign">${GymApp.icon('layers')}<span>Assign / Renew Plan</span></button>
+        <button type="button" class="sheet-item" id="qa-announcement">${GymApp.icon('bell')}<span>Post Announcement</span></button>
+      </div>`
+    );
+    document.getElementById('qa-add-member').addEventListener('click', () => { GymApp.closeSheet(); openAddMemberModal(); });
+    document.getElementById('qa-attendance').addEventListener('click', () => { GymApp.closeSheet(); switchTab('attendance'); });
+    document.getElementById('qa-payment').addEventListener('click', () => { GymApp.closeSheet(); switchTab('payments'); });
+    document.getElementById('qa-assign').addEventListener('click', () => { GymApp.closeSheet(); openAssignMembershipModal(); });
+    document.getElementById('qa-announcement').addEventListener('click', () => { GymApp.closeSheet(); switchTab('announcements'); });
   });
 
   // Set default dates
@@ -123,8 +157,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const y = padT + chartH - chartH * f;
       const val = Math.round(maxVal * f);
       const label = val >= 1000 ? `₹${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `₹${val}`;
-      return `<line x1="${padL}" y1="${y}" x2="${w - 8}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3" />
-              <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${label}</text>`;
+      return `<line x1="${padL}" y1="${y}" x2="${w - 8}" y2="${y}" stroke="var(--chart-grid)" stroke-dasharray="3,3" />
+              <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${label}</text>`;
     }).join('');
 
     const bars = series.map((d, i) => {
@@ -137,9 +171,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       return `
         <g>
           <title>${GymApp.escapeHtml(d.label)}: ${GymApp.formatMoney(d.total)} (Cash ${GymApp.formatMoney(d.cash)}, Online ${GymApp.formatMoney(d.online)})</title>
-          <rect x="${x}" y="${cashY}" width="${barW}" height="${Math.max(0, cashH)}" rx="3" fill="#0f172a" />
-          <rect x="${x}" y="${onlineY}" width="${barW}" height="${Math.max(0, onlineH)}" rx="3" fill="#f97316" />
-          <text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="11" fill="#475569">${GymApp.escapeHtml(d.label)}</text>
+          <rect x="${x}" y="${cashY}" width="${barW}" height="${Math.max(0, cashH)}" rx="3" fill="var(--chart-cash)" />
+          <rect x="${x}" y="${onlineY}" width="${barW}" height="${Math.max(0, onlineH)}" rx="3" fill="var(--chart-online)" />
+          <text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${GymApp.escapeHtml(d.label)}</text>
         </g>`;
     }).join('');
 
@@ -150,10 +184,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const el = document.getElementById('chart-status');
     if (!el) return;
     const segments = [
-      { key: 'Active', val: Number(breakdown.active || 0), color: '#059669' },
-      { key: 'Pending', val: Number(breakdown.pending || 0), color: '#d97706' },
-      { key: 'Expired', val: Number(breakdown.expired || 0), color: '#dc2626' },
-      { key: 'No Plan', val: Number(breakdown.none || 0), color: '#94a3b8' }
+      { key: 'Active', val: Number(breakdown.active || 0), color: 'var(--success)' },
+      { key: 'Pending', val: Number(breakdown.pending || 0), color: 'var(--warning)' },
+      { key: 'Expired', val: Number(breakdown.expired || 0), color: 'var(--danger)' },
+      { key: 'No Plan', val: Number(breakdown.none || 0), color: 'var(--text-muted)' }
     ];
     const total = segments.reduce((s, x) => s + x.val, 0);
     if (!total) {
@@ -167,7 +201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const arcs = segments.map((s) => {
       if (!s.val) return '';
       const dash = (s.val / total) * c;
-      const svg = `<circle cx="75" cy="75" r="${r}" fill="none" stroke="${s.color}" stroke-width="22" stroke-dasharray="${dash} ${c - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 75 75)"><title>${s.key}: ${s.val}</title></circle>`;
+      const svg = `<circle cx="75" cy="75" r="${r}" fill="none" stroke="${s.color}" stroke-width="20" stroke-dasharray="${dash} ${c - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 75 75)"><title>${s.key}: ${s.val}</title></circle>`;
       offset += dash;
       return svg;
     }).join('');
@@ -181,10 +215,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     el.innerHTML = `
       <div class="donut-wrap">
         <svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="Membership Status Breakdown">
-          <circle cx="75" cy="75" r="${r}" fill="none" stroke="#f1f5f9" stroke-width="22" />
+          <circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--chart-track)" stroke-width="20" />
           ${arcs}
-          <text x="75" y="72" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">${total}</text>
-          <text x="75" y="90" text-anchor="middle" font-size="11" fill="#64748b">Members</text>
+          <text x="75" y="72" text-anchor="middle" font-size="22" font-weight="800" fill="var(--text)">${total}</text>
+          <text x="75" y="90" text-anchor="middle" font-size="11" fill="var(--text-muted)">Members</text>
         </svg>
         <div class="donut-list">${legend}</div>
       </div>`;
@@ -209,8 +243,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const gridLines = [0, 0.5, 1].map((f) => {
       const y = padT + chartH - chartH * f;
-      return `<line x1="${padL}" y1="${y}" x2="${w - 8}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3" />
-              <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b">${Math.round(maxVal * f)}</text>`;
+      return `<line x1="${padL}" y1="${y}" x2="${w - 8}" y2="${y}" stroke="var(--chart-grid)" stroke-dasharray="3,3" />
+              <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${Math.round(maxVal * f)}</text>`;
     }).join('');
 
     const bars = series.map((d, i) => {
@@ -224,9 +258,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       return `
         <g>
           <title>${GymApp.escapeHtml(d.label)}: ${d.count} check-ins (Device ${d.device}, Manual ${d.manual})</title>
-          <rect x="${x}" y="${devY}" width="${barW}" height="${Math.max(0, devH)}" rx="2" fill="#059669" />
-          <rect x="${x}" y="${manY}" width="${barW}" height="${Math.max(0, manH)}" rx="2" fill="#2563eb" />
-          ${shortLbl ? `<text x="${cx}" y="${h - 8}" text-anchor="middle" font-size="10" fill="#64748b">${GymApp.escapeHtml(shortLbl)}</text>` : ''}
+          <rect x="${x}" y="${devY}" width="${barW}" height="${Math.max(0, devH)}" rx="2" fill="var(--chart-device)" />
+          <rect x="${x}" y="${manY}" width="${barW}" height="${Math.max(0, manH)}" rx="2" fill="var(--chart-manual)" />
+          ${shortLbl ? `<text x="${cx}" y="${h - 8}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${GymApp.escapeHtml(shortLbl)}</text>` : ''}
         </g>`;
     }).join('');
 
@@ -495,7 +529,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (p) openPlanModal(p);
       }));
       box.querySelectorAll('[data-del-plan]').forEach((b) => b.addEventListener('click', async () => {
-        if (!confirm('Delete this plan? Only unused plans can be deleted.')) return;
+        const ok = await GymApp.confirm('Delete this unused plan?', { title: 'Delete Plan', confirmText: 'Delete', danger: true });
+        if (!ok) return;
         try {
           await GymApp.request(`/owner/plans/${b.dataset.delPlan}`, { method: 'DELETE' });
           GymApp.toast('Plan deleted.', 'success');
@@ -685,7 +720,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       }));
 
       box.querySelectorAll('[data-del-att]').forEach((b) => b.addEventListener('click', async () => {
-        if (!confirm('Remove this attendance entry? This will be logged in activity logs.')) return;
+        const ok = await GymApp.confirm('Remove this attendance entry?', { title: 'Remove Attendance', confirmText: 'Remove', danger: true });
+        if (!ok) return;
         try {
           await GymApp.request(`/owner/attendance/${b.dataset.delAtt}`, { method: 'DELETE' });
           GymApp.toast('Attendance entry removed.', 'success');
@@ -1125,12 +1161,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     cachedPlans = [];
     cachedDevices = [];
     GymApp.loadBranding();
-    const activeTab = document.querySelector('#owner-tabs .tab-btn.active')?.dataset.tab || 'overview';
-    switchTab(activeTab);
+    const activeTab = (window.location.hash.replace('#', '') || 'overview');
+    switchTab(TAB_TITLES[activeTab] ? activeTab : 'overview');
   });
 
   // Load initial tab based on URL hash
   const initialHash = window.location.hash.replace('#', '');
-  const validTabs = ['overview', 'members', 'plans', 'attendance', 'payments', 'reports', 'settings', 'announcements', 'devices'];
-  switchTab(validTabs.includes(initialHash) ? initialHash : 'overview');
+  switchTab(TAB_TITLES[initialHash] ? initialHash : 'overview');
 });

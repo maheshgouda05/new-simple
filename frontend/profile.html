@@ -2,51 +2,48 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Profile – Simple Gym Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Profile – Simple Gym Management</title>
+  <script>(function(){try{var t=localStorage.getItem('sgm_theme');document.documentElement.setAttribute('data-theme',t==='dark'||t==='light'?t:(window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));}catch(e){}})();</script>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <header class="navbar">
-    <div class="container nav-inner">
+    <div class="nav-inner">
       <a href="index.html" class="brand">
         <img src="assets/logo.svg" alt="Gym Logo" data-gym-logo>
         <span data-gym-name>IronPeak Fitness</span>
       </a>
-      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">☰</button>
-      <nav class="nav-links" id="nav-links"></nav>
+      <div class="nav-actions"></div>
     </div>
   </header>
 
   <main class="container page-main">
     <div class="page-header">
-      <div>
-        <h1>My Profile</h1>
-        <p>Keep your contact details and emergency information up to date.</p>
-      </div>
+      <div><h1>Profile</h1></div>
+      <span class="badge badge-info" id="profile-role">—</span>
     </div>
 
     <div class="grid grid-2">
       <div class="card">
-        <div class="card-header">
-          <h3>Personal Details</h3>
-          <span class="badge badge-info" id="profile-role">—</span>
-        </div>
+        <div class="card-header"><h3>Details</h3></div>
         <form id="profile-form" class="form-grid">
-          <div class="form-group">
-            <label>Email (read-only)</label>
-            <input type="email" id="prof-email" class="form-control" disabled>
-          </div>
-          <div class="form-group">
-            <label>Member Code</label>
-            <input type="text" id="prof-code" class="form-control" disabled>
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="prof-email" class="form-control" disabled>
+            </div>
+            <div class="form-group">
+              <label>ID</label>
+              <input type="text" id="prof-code" class="form-control" disabled>
+            </div>
           </div>
           <div class="form-group">
             <label for="prof-name">Full Name</label>
             <input type="text" id="prof-name" class="form-control" maxlength="120" required>
           </div>
           <div class="form-group">
-            <label for="prof-phone">Phone Number</label>
+            <label for="prof-phone">Phone</label>
             <input type="tel" id="prof-phone" class="form-control" maxlength="30">
           </div>
           <div class="form-grid form-grid-2">
@@ -69,26 +66,34 @@
             <textarea id="prof-address" class="form-control" maxlength="300"></textarea>
           </div>
           <div class="form-group">
-            <label for="prof-emergency">Emergency Contact (Name &amp; Phone)</label>
-            <input type="text" id="prof-emergency" class="form-control" maxlength="120" placeholder="e.g., Rahul - 98765 00000">
+            <label for="prof-emergency">Emergency Contact</label>
+            <input type="text" id="prof-emergency" class="form-control" maxlength="120" placeholder="Name &amp; Phone">
           </div>
-          <button type="submit" class="btn btn-primary">Save Profile</button>
+          <button type="submit" class="btn btn-primary btn-block">Save Profile</button>
         </form>
       </div>
 
       <div class="card" style="align-self:start">
-        <div class="card-header"><h3>Change Password</h3></div>
+        <div class="card-header"><h3>Password</h3></div>
         <form id="password-form" class="form-grid">
           <div class="form-group">
             <label for="new-password">New Password</label>
             <input type="password" id="new-password" class="form-control" minlength="8" maxlength="72" required>
           </div>
           <div class="form-group">
-            <label for="confirm-password">Confirm New Password</label>
+            <label for="confirm-password">Confirm Password</label>
             <input type="password" id="confirm-password" class="form-control" minlength="8" maxlength="72" required>
           </div>
-          <button type="submit" class="btn btn-dark">Update Password</button>
+          <button type="submit" class="btn btn-dark btn-block">Update Password</button>
         </form>
+      </div>
+    </div>
+
+    <div class="card mt-2">
+      <div class="sheet-list">
+        <button type="button" class="sheet-item" data-theme-toggle="true" data-theme-text="true"></button>
+        <div class="sheet-divider"></div>
+        <button type="button" class="sheet-item danger" id="profile-logout-btn">Logout</button>
       </div>
     </div>
   </main>
@@ -96,5 +101,14 @@
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/profile.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('profile-logout-btn')?.addEventListener('click', () => GymApp.logout());
+      const profThemeBtn = document.querySelector('main [data-theme-toggle]');
+      if (profThemeBtn) profThemeBtn.addEventListener('click', () => GymApp.toggleTheme());
+      GymApp.syncThemeButtons();
+      document.querySelector('#profile-logout-btn')?.insertAdjacentHTML('afterbegin', GymApp.icon('logout'));
+    });
+  </script>
 </body>
 </html>

@@ -2,27 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Simple Gym Management</title>
+  <script>(function(){try{var t=localStorage.getItem('sgm_theme');document.documentElement.setAttribute('data-theme',t==='dark'||t==='light'?t:(window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));}catch(e){}})();</script>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <header class="navbar">
-    <div class="container nav-inner">
+    <div class="nav-inner">
       <a href="index.html" class="brand">
         <img src="assets/logo.svg" alt="Gym Logo" data-gym-logo>
         <span data-gym-name>IronPeak Fitness</span>
       </a>
-      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">☰</button>
       <nav class="nav-links" id="nav-links">
-        <a href="#about">About</a>
-        <a href="#facilities">Facilities</a>
         <a href="#plans">Plans</a>
         <a href="#trainers">Trainers</a>
         <a href="#contact">Contact</a>
         <a href="login.html">Login</a>
-        <a href="register.html" class="nav-cta">Join Now</a>
+        <a href="register.html" class="nav-cta">Join</a>
       </nav>
+      <div class="nav-actions">
+        <a href="login.html" class="nav-mobile-login">Login</a>
+      </div>
     </div>
   </header>
 
@@ -30,46 +31,55 @@
     <img id="hero-image" class="hero-bg" src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1600&q=80" alt="Gym interior">
     <div class="container hero-content">
       <span class="hero-eyebrow" id="hero-hours">Open Daily</span>
-      <h1 id="hero-title">Build Strength. Stay Consistent.</h1>
-      <p id="hero-tagline">Modern equipment, supportive trainers, and simple membership management — everything you need under one roof.</p>
+      <h1 id="hero-title">IronPeak Fitness</h1>
+      <p id="hero-tagline">Strength, cardio, and coaching.</p>
       <div class="hero-actions">
         <a href="register.html" class="btn btn-primary">Join Now</a>
-        <a href="#plans" class="btn btn-outline-light">View Membership Plans</a>
-        <a href="login.html" class="btn btn-outline-light">Member / Owner Login</a>
-        <a href="login.html?demo=1" class="btn btn-demo-light">Try Demo Admin</a>
+        <a href="#plans" class="btn btn-outline-light">Plans</a>
+        <a href="login.html?demo=1" class="btn btn-demo-light">Try Demo</a>
       </div>
     </div>
   </section>
 
   <div id="public-setup-warning" class="container mt-2 hidden">
     <div class="alert alert-warning">
-      <strong>Backend not connected yet:</strong> Start the Node.js API and configure Supabase credentials in <code>backend/.env</code> (and set <code>API_BASE_URL</code> in <code>frontend/js/config.js</code>) to load live gym settings and plans.
+      <strong>API Offline:</strong> Configure Supabase in <code>backend/.env</code> to load live gym data.
     </div>
   </div>
 
-  <section id="about" class="section">
+  <section class="section">
     <div class="container">
-      <div class="section-header">
-        <h2>About <span data-gym-name>Our Gym</span></h2>
-        <p id="about-text">Loading gym details...</p>
+      <div class="info-strip">
+        <div class="info-tile">
+          <div class="info-tile-icon">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div>
+            <strong>Hours</strong>
+            <span id="timings-note">—</span>
+          </div>
+        </div>
+        <div class="info-tile">
+          <div class="info-tile-icon">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <div>
+            <strong>Location</strong>
+            <span id="contact-address">—</span>
+          </div>
+        </div>
+        <div class="info-tile">
+          <div class="info-tile-icon">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </div>
+          <div>
+            <strong>Phone</strong>
+            <a id="contact-phone" href="#" style="color:var(--text-muted);font-size:0.82rem">—</a>
+          </div>
+        </div>
       </div>
-      <div class="grid grid-3">
-        <div class="card">
-          <h3>Opening Hours</h3>
-          <p class="muted" id="timings-note">Loading timings...</p>
-          <p><strong>Daily Window:</strong> <span id="hours-range">—</span></p>
-        </div>
-        <div class="card">
-          <h3>Easy Memberships</h3>
-          <p class="muted" id="membership-info">Flexible monthly, quarterly, half-yearly, and annual plans with online and cash payment options.</p>
-        </div>
-        <div class="card">
-          <h3>Track Progress</h3>
-          <p class="muted">Members get a personal dashboard for membership status, attendance history, payment receipts, and instant renewals.</p>
-        </div>
-      </div>
-      <div id="announcements-section" class="mt-3 hidden">
-        <h3>Latest Announcements</h3>
+
+      <div id="announcements-section" class="mt-2 hidden">
         <div id="public-announcements"></div>
       </div>
     </div>
@@ -77,64 +87,44 @@
 
   <section id="facilities" class="section section-alt">
     <div class="container">
-      <div class="section-header">
-        <h2>Facilities &amp; Equipment</h2>
-        <p>Everything you need for strength, cardio, mobility, and recovery.</p>
-      </div>
-      <div id="facilities-grid" class="grid grid-3">
-        <div class="loading-state">Loading facilities...</div>
+      <div class="section-title"><h2>Facilities</h2></div>
+      <div id="facilities-grid" class="chip-grid">
+        <div class="loading-state">Loading...</div>
       </div>
     </div>
   </section>
 
   <section id="plans" class="section">
     <div class="container">
-      <div class="section-header">
-        <h2>Membership Plans</h2>
-        <p>Simple, transparent pricing. Choose the plan that matches your routine.</p>
-      </div>
+      <div class="section-title"><h2>Plans</h2></div>
       <div id="plans-grid" class="grid grid-4">
-        <div class="loading-state">Loading membership plans...</div>
+        <div class="loading-state">Loading...</div>
       </div>
     </div>
   </section>
 
   <section id="trainers" class="section section-alt">
     <div class="container">
-      <div class="section-header">
-        <h2>Our Trainers</h2>
-        <p>Experienced coaches ready to guide your training safely and effectively.</p>
-      </div>
+      <div class="section-title"><h2>Trainers</h2></div>
       <div id="trainers-grid" class="grid grid-3">
-        <div class="loading-state">Loading trainers...</div>
+        <div class="loading-state">Loading...</div>
       </div>
     </div>
   </section>
 
   <section id="contact" class="section">
     <div class="container">
-      <div class="section-header">
-        <h2>Visit &amp; Contact Us</h2>
-        <p>Walk in for a tour, call our front desk, or sign up online in under a minute.</p>
-      </div>
-      <div class="grid grid-2">
-        <div class="card">
-          <h3>Location &amp; Hours</h3>
-          <p><strong>Address:</strong> <span id="contact-address">—</span></p>
-          <p><strong>Phone:</strong> <a id="contact-phone" href="#">—</a></p>
-          <p><strong>Email:</strong> <a id="contact-email" href="#">—</a></p>
-          <p><strong>Timings:</strong> <span id="contact-timings">—</span></p>
-          <div class="mt-2">
-            <a id="maps-link" href="https://maps.google.com" target="_blank" rel="noopener noreferrer" class="btn btn-dark">Open in Google Maps</a>
-          </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>Contact</h3>
+          <a id="maps-link" href="https://maps.google.com" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Open Maps</a>
         </div>
-        <div class="card" style="display:flex;flex-direction:column;justify-content:center">
-          <h3>Ready to start?</h3>
-          <p class="muted">Create your member account to view plans, pay online or at the front desk, and track every gym visit from your phone.</p>
-          <div class="hero-actions mt-1">
-            <a href="register.html" class="btn btn-primary">Create Member Account</a>
-            <a href="login.html" class="btn btn-outline">Sign In</a>
-          </div>
+        <div class="receipt-row"><span>Email</span><a id="contact-email" href="#">—</a></div>
+        <div class="receipt-row"><span>Hours</span><span id="contact-timings">—</span></div>
+        <div class="receipt-row"><span>Window</span><span id="hours-range">—</span></div>
+        <div class="mt-2" style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <a href="register.html" class="btn btn-primary">Create Account</a>
+          <a href="login.html" class="btn btn-outline">Sign In</a>
         </div>
       </div>
     </div>
@@ -142,10 +132,10 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <div>&copy; <span id="footer-year"></span> <strong data-gym-name>Simple Gym</strong>. All rights reserved.</div>
+      <div>&copy; <span id="footer-year"></span> <strong data-gym-name>IronPeak Fitness</strong></div>
       <div style="display:flex;gap:1rem">
         <a href="login.html">Login</a>
-        <a href="register.html">Join Now</a>
+        <a href="register.html">Join</a>
       </div>
     </div>
   </footer>

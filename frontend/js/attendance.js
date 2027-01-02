@@ -5,8 +5,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!user) return;
 
   if (user.role === 'owner') {
-    document.getElementById('att-page-title').textContent = 'Attendance Management';
-    document.getElementById('att-page-sub').textContent = 'Mark daily attendance and inspect member check-ins.';
+    document.getElementById('att-page-title').textContent = 'Attendance';
     document.getElementById('att-owner-view').classList.remove('hidden');
     document.getElementById('p-att-date').value = GymApp.todayISO();
     document.getElementById('p-att-filter-date').value = GymApp.todayISO();

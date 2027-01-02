@@ -2,44 +2,43 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Payments – Simple Gym Management</title>
+  <script>(function(){try{var t=localStorage.getItem('sgm_theme');document.documentElement.setAttribute('data-theme',t==='dark'||t==='light'?t:(window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));}catch(e){}})();</script>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <header class="navbar">
-    <div class="container nav-inner">
+    <div class="nav-inner">
       <a href="index.html" class="brand">
         <img src="assets/logo.svg" alt="Gym Logo" data-gym-logo>
         <span data-gym-name>IronPeak Fitness</span>
       </a>
-      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">☰</button>
-      <nav class="nav-links" id="nav-links"></nav>
+      <div class="nav-actions"></div>
     </div>
   </header>
 
   <main class="container page-main">
     <div class="page-header">
       <div>
-        <h1 id="pay-page-title">Payments &amp; Receipts</h1>
-        <p id="pay-page-sub">Track completed and pending payments and download receipts.</p>
+        <h1 id="pay-page-title">Payments</h1>
       </div>
-      <a href="membership.html" class="btn btn-primary" id="pay-renew-cta">Renew / Pay Plan</a>
+      <a href="membership.html" class="btn btn-primary btn-sm" id="pay-renew-cta">Renew</a>
     </div>
 
     <div class="card">
       <div class="toolbar hidden" id="pay-owner-toolbar">
-        <input type="search" id="p-pay-search" class="form-control" placeholder="Search member, receipt, or txn ID...">
-        <select id="p-pay-status" class="form-control" style="max-width:150px">
-          <option value="all">All Status</option>
+        <input type="search" id="p-pay-search" class="form-control" placeholder="Search member or receipt...">
+        <select id="p-pay-status" class="form-control" style="max-width:140px">
+          <option value="all">All</option>
           <option value="completed">Completed</option>
           <option value="pending">Pending</option>
           <option value="failed">Failed</option>
         </select>
         <button type="button" class="btn btn-dark btn-sm" id="p-pay-filter-btn">Filter</button>
-        <a href="owner-dashboard.html#payments" class="btn btn-outline btn-sm">Record Cash Payment</a>
+        <a href="owner-dashboard.html#payments" class="btn btn-primary btn-sm">Record Cash</a>
       </div>
-      <div id="payments-list" class="table-wrap"><div class="loading-state">Loading payments...</div></div>
+      <div id="payments-list" class="table-wrap"><div class="loading-state">Loading...</div></div>
     </div>
   </main>
 
