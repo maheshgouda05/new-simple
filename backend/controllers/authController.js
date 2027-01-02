@@ -185,7 +185,7 @@ async function setupOwner(req, res, next) {
       });
     }
 
-    const providedSecret = String(req.headers['x-setup-secret'] || req.body.setup_secret || '');
+    const providedSecret = String(req.headers['x-setup-secret'] || req.body?.setup_secret || '');
     if (!safeEqual(providedSecret, configuredSecret)) {
       return res.status(403).json({ error: 'Invalid setup secret.' });
     }
