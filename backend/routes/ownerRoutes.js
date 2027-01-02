@@ -13,7 +13,11 @@ const router = express.Router();
 // All routes under /api/owner require an active authenticated Owner OR Admin
 router.use(requireAuth, requireAdminOrOwner);
 
-// ---------- OWNER-ONLY ROUTES (Admins strictly receive 403) ----------
+// ---------- OWNER-ONLY ROUTES (Admins & Members strictly receive 403) ----------
+// Owner Provisioning (requires an existing authenticated active Owner)
+router.get('/owners', requireOwner, adminController.listOwners);
+router.post('/owners', requireOwner, adminController.createOwner);
+
 // Admin Management
 router.get('/admins', requireOwner, adminController.listAdmins);
 router.post('/admins', requireOwner, adminController.createAdmin);

@@ -254,8 +254,36 @@
       </div>
     </section>
 
-    <!-- ADMIN MANAGEMENT (OWNER ONLY) -->
+    <!-- OWNERS & ADMIN MANAGEMENT (OWNER ONLY) -->
     <section class="tab-panel" id="tab-admins">
+      <div class="card mb-2">
+        <div class="card-header"><h3>Add Owner</h3></div>
+        <form id="owner-create-form" class="form-grid form-grid-2">
+          <div class="form-group">
+            <label for="own-name">Full Name</label>
+            <input type="text" id="own-name" class="form-control" maxlength="120" required>
+          </div>
+          <div class="form-group">
+            <label for="own-phone">Phone (optional)</label>
+            <input type="tel" id="own-phone" class="form-control" maxlength="30">
+          </div>
+          <div class="form-group">
+            <label for="own-email">Email</label>
+            <input type="email" id="own-email" class="form-control" required autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="own-password">Password</label>
+            <input type="password" id="own-password" class="form-control" minlength="10" maxlength="72" placeholder="Min 10 characters" required autocomplete="new-password">
+          </div>
+          <div><button type="submit" id="own-submit" class="btn btn-dark btn-block">Create Owner</button></div>
+        </form>
+      </div>
+
+      <div class="card mb-2">
+        <div class="card-header"><h3>Owners</h3></div>
+        <div id="owners-table" class="table-wrap"><div class="loading-state">Loading...</div></div>
+      </div>
+
       <div class="card mb-2">
         <div class="card-header"><h3>Add Admin</h3></div>
         <form id="admin-create-form" class="form-grid form-grid-2">

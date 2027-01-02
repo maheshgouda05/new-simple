@@ -174,7 +174,94 @@ async function deleteAdmin(req, res, next) {
   }
 }
 
+// GET /api/owner/owners — list all owner accounts (Owner only)
+async function listOwners(_req, res, next) {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('profiles')
+      .select('id, email, full_name, phone, role, is_active, created_at, updated_at')
+      .eq('role', 'owner')
+      .order('created_at', { ascending: true });
+
+    if (error) throw error;
+    res.json({ owners: data || [] });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/owner/owners — strictly existing Owner creates an additional Owner account
+async function createOwner(req, res, next) {
+  try {
+    const fullName = String(req.body?.full_name || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const phone = String(req.body?.phone || '').trim();
+    const password = String(req.body?.password || '');
+
+    if (!fullName || fullName.length > 120) {
+      return res.status(400).json({ error: 'Full name is required (max 120 characters).' });
+    }
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+    if (phone.length > 30) {
+      return res.status(400).json({ error: 'Phone number is too long.' });
+    }
+    if (password.length < 10 || password.length > 72) {
+      return res.status(400).json({ error: 'Owner password must be between 10 and 72 characters.' });
+    }
+
+    const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: fullName, phone }
+    });
+
+    if (createErr) {
+      const msg = /already/i.test(createErr.message)
+        ? 'An account with this email already exists.'
+        : createErr.message;
+      return res.status(400).json({ error: msg });
+    }
+
+    const { data: profile, error: updateErr } = await supabaseAdmin
+      .from('profiles')
+      .upsert({
+        id: created.user.id,
+        email,
+        full_name: fullName,
+        phone,
+        role: 'owner',
+        is_active: true
+      })
+      .select('id, email, full_name, phone, role, is_active, created_at')
+      .single();
+
+    if (updateErr) {
+      // Roll back Auth user if DB profile upsert fails (e.g., if migration not yet run)
+      await supabaseAdmin.auth.admin.deleteUser(created.user.id).catch(() => {});
+      if (updateErr.code === '23505') {
+        return res.status(409).json({
+          error: 'Database still has single-owner constraint. Run database/migration_allow_multiple_owners.sql in Supabase SQL Editor first.'
+        });
+      }
+      throw updateErr;
+    }
+
+    await logActivity(req.user.id, 'OWNER_CREATED', 'profile', profile.id, { email, full_name: fullName });
+    res.status(201).json({
+      message: `Owner account created for ${fullName}.`,
+      owner: profile
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
+  listOwners,
+  createOwner,
   listAdmins,
   createAdmin,
   updateAdmin,

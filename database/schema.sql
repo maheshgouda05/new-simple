@@ -19,7 +19,7 @@ end;
 $$;
 
 -- ----------------------------------------------------------------------------
--- 1. profiles (extends auth.users; single gym, single owner)
+-- 1. profiles (extends auth.users; single gym, supports multiple owners & admins)
 -- ----------------------------------------------------------------------------
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -39,10 +39,9 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
--- Enforce strictly ONE gym owner in the entire database
-create unique index if not exists idx_profiles_single_owner
-  on public.profiles(role)
-  where role = 'owner';
+-- Multiple owners are supported (e.g., co-owners).
+-- Owner provisioning is restricted to existing owners via POST /api/owner/owners
+-- (and one-time bootstrap via POST /api/auth/setup-owner when zero owners exist).
 
 create index if not exists idx_profiles_role_active on public.profiles(role, is_active);
 create index if not exists idx_profiles_member_code on public.profiles(member_code);
@@ -554,6 +553,7 @@ on conflict (singleton_key) do nothing;
 --    set role = 'owner'
 --    where lower(email) = 'owner@yourgym.com';
 --
--- The partial unique index idx_profiles_single_owner guarantees only ONE owner
--- can ever exist in the database.
+-- Multiple owners are supported. To add another owner after initial setup,
+-- log in as an existing owner and use Owner Dashboard -> Admins -> Add Owner
+-- (POST /api/owner/owners).
 -- ============================================================================

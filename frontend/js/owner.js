@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     attendance: 'Attendance',
     payments: 'Payments',
     reports: 'Reports',
-    admins: 'Admins',
+    admins: 'Owners & Admins',
     settings: 'Settings',
     announcements: 'Announcements',
     devices: 'Devices'
@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (valid === 'plans') { loadPlans(); loadMemberships(); }
     if (valid === 'attendance') { populateMemberSelects(); loadAttendance(); }
     if (valid === 'payments') { populateMemberSelects(); populatePlanSelects(); loadPayments(); }
-    if (valid === 'admins' && isOwnerOnly) loadAdmins();
+    if (valid === 'admins' && isOwnerOnly) { loadOwners(); loadAdmins(); }
     if (valid === 'settings' && isOwnerOnly) loadSettings();
     if (valid === 'announcements') loadAnnouncements();
     if (valid === 'devices') { populateMemberSelects(); loadDevices(); }
@@ -898,7 +898,66 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // ---------- 6B. ADMIN MANAGEMENT (OWNER ONLY) ----------
+  // ---------- 6B. OWNERS & ADMIN MANAGEMENT (OWNER ONLY) ----------
+  async function loadOwners() {
+    if (!isOwnerOnly) return;
+    try {
+      const { owners } = await GymApp.request('/owner/owners');
+      const box = document.getElementById('owners-table');
+      if (!box) return;
+      if (!owners.length) {
+        box.innerHTML = '<div class="empty-state">No owners found.</div>';
+        return;
+      }
+      box.innerHTML = `
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Added</th></tr></thead>
+          <tbody>
+            ${owners
+              .map(
+                (o) => `<tr>
+                  <td><strong>${GymApp.escapeHtml(o.full_name)}</strong>${o.id === user.id ? ' <span class="badge badge-info">You</span>' : ''}</td>
+                  <td>${GymApp.escapeHtml(o.email)}</td>
+                  <td>${GymApp.escapeHtml(o.phone || '—')}</td>
+                  <td>${GymApp.badge(o.is_active ? 'active' : 'inactive')}</td>
+                  <td>${GymApp.formatDate(o.created_at)}</td>
+                </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>`;
+    } catch (err) {
+      GymApp.toast(err.message, 'error');
+    }
+  }
+
+  document.getElementById('owner-create-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!isOwnerOnly) return;
+    const btn = document.getElementById('own-submit');
+    btn.disabled = true;
+    btn.textContent = 'Creating...';
+    try {
+      const res = await GymApp.request('/owner/owners', {
+        method: 'POST',
+        body: {
+          full_name: document.getElementById('own-name').value.trim(),
+          phone: document.getElementById('own-phone').value.trim(),
+          email: document.getElementById('own-email').value.trim(),
+          password: document.getElementById('own-password').value
+        }
+      });
+      e.target.reset();
+      GymApp.toast(res.message, 'success');
+      loadOwners();
+    } catch (err) {
+      GymApp.toast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Create Owner';
+    }
+  });
+
   async function loadAdmins() {
     if (!isOwnerOnly) return;
     try {

@@ -5,8 +5,7 @@
 -- ============================================================================
 
 -- 1. Expand role check constraint on public.profiles to allow 'admin'
---    Existing unique partial index idx_profiles_single_owner remains intact,
---    guaranteeing strictly ONE main Owner account in the database.
+--    Multiple owners are allowed when migration_allow_multiple_owners.sql is also run.
 alter table public.profiles
   drop constraint if exists profiles_role_check;
 

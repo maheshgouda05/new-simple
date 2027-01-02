@@ -462,7 +462,7 @@ const GymApp = {
           <button type="button" class="sidebar-item ${currentTab === 'announcements' ? 'active' : ''}" data-owner-tab="announcements">${this.icon('bell')}<span>Announcements</span></button>
           <button type="button" class="sidebar-item ${currentTab === 'devices' ? 'active' : ''}" data-owner-tab="devices">${this.icon('fingerprint')}<span>Devices</span></button>
           ${isOwnerOnly ? `
-            <button type="button" class="sidebar-item ${currentTab === 'admins' ? 'active' : ''}" data-owner-tab="admins">${this.icon('shield')}<span>Admins</span></button>
+            <button type="button" class="sidebar-item ${currentTab === 'admins' ? 'active' : ''}" data-owner-tab="admins">${this.icon('shield')}<span>Owners &amp; Admins</span></button>
             <button type="button" class="sidebar-item ${currentTab === 'settings' ? 'active' : ''}" data-owner-tab="settings">${this.icon('settings')}<span>Settings</span></button>
           ` : ''}
           <a href="profile.html" class="sidebar-item ${page === 'profile.html' ? 'active' : ''}">${this.icon('user')}<span>Profile</span></a>
@@ -556,7 +556,7 @@ const GymApp = {
         <button type="button" class="sheet-item ${tab === 'announcements' ? 'active' : ''}" data-sheet-tab="announcements">${this.icon('bell')}<span>Announcements</span></button>
         <button type="button" class="sheet-item ${tab === 'devices' ? 'active' : ''}" data-sheet-tab="devices">${this.icon('fingerprint')}<span>Fingerprint Devices</span></button>
         ${isOwnerOnly ? `
-          <button type="button" class="sheet-item ${tab === 'admins' ? 'active' : ''}" data-sheet-tab="admins">${this.icon('shield')}<span>Admin Management</span></button>
+          <button type="button" class="sheet-item ${tab === 'admins' ? 'active' : ''}" data-sheet-tab="admins">${this.icon('shield')}<span>Owners &amp; Admins</span></button>
           <button type="button" class="sheet-item ${tab === 'settings' ? 'active' : ''}" data-sheet-tab="settings">${this.icon('settings')}<span>Gym Settings</span></button>
         ` : ''}
         <div class="sheet-divider"></div>

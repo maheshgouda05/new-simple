@@ -200,7 +200,7 @@ async function setupOwner(req, res, next) {
     if (checkErr) throw checkErr;
     if (existingOwners && existingOwners.length > 0) {
       return res.status(409).json({
-        error: 'Gym owner account already exists. Only one owner is allowed.'
+        error: 'Initial owner setup is already complete. Log in as an existing owner and use POST /api/owner/owners to add another owner.'
       });
     }
 
