@@ -296,17 +296,6 @@ document.addEventListener('DOMContentLoaded', async () => {
               .join('')}
           </tbody></table>`
         : '<div class="empty-state">No members registered yet. Click "+ Add Member" to get started.</div>';
-
-      document.getElementById('ov-activity').innerHTML = recentActivity.length
-        ? recentActivity
-            .map(
-              (a) => `<div class="receipt-row">
-                <span><strong>${GymApp.escapeHtml(a.action.replace(/_/g, ' '))}</strong><br><span class="text-sm muted">${GymApp.escapeHtml(a.entity_type)}</span></span>
-                <span class="text-sm muted">${GymApp.formatDateTime(a.created_at)}</span>
-              </div>`
-            )
-            .join('')
-        : '<div class="empty-state">No recent activity yet.</div>';
     } catch (err) {
       GymApp.toast(err.message, 'error');
     }
@@ -917,10 +906,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('set-timings-note').value = settings.timings_note || '';
       document.getElementById('set-address').value = settings.address || '';
       document.getElementById('set-maps').value = settings.maps_url || '';
-      document.getElementById('set-about').value = settings.about_text || '';
-      document.getElementById('set-membership-info').value = settings.membership_info || '';
-      document.getElementById('set-facilities').value = (settings.facilities || []).join('\n');
-      document.getElementById('set-trainers').value = JSON.stringify(settings.trainers || [], null, 2);
     } catch (err) {
       GymApp.toast(err.message, 'error');
     }
@@ -928,16 +913,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('settings-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    let trainers = [];
-    const rawTrainers = document.getElementById('set-trainers').value.trim();
-    if (rawTrainers) {
-      try {
-        trainers = JSON.parse(rawTrainers);
-        if (!Array.isArray(trainers)) throw new Error('Trainers must be a JSON array.');
-      } catch (parseErr) {
-        return GymApp.toast(`Trainers JSON error: ${parseErr.message}`, 'error');
-      }
-    }
     try {
       const res = await GymApp.request('/owner/settings', {
         method: 'PUT',
@@ -952,11 +927,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           hero_image_url: document.getElementById('set-hero').value.trim(),
           timings_note: document.getElementById('set-timings-note').value.trim(),
           address: document.getElementById('set-address').value.trim(),
-          maps_url: document.getElementById('set-maps').value.trim(),
-          about_text: document.getElementById('set-about').value.trim(),
-          membership_info: document.getElementById('set-membership-info').value.trim(),
-          facilities: document.getElementById('set-facilities').value.split('\n').map((s) => s.trim()).filter(Boolean),
-          trainers
+          maps_url: document.getElementById('set-maps').value.trim()
         }
       });
       GymApp.toast(res.message, 'success');

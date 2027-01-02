@@ -394,15 +394,6 @@ const GymApp = {
         pill.className = 'demo-pill';
         pill.textContent = 'DEMO';
         actions.appendChild(pill);
-
-        const resetBtn = document.createElement('button');
-        resetBtn.type = 'button';
-        resetBtn.className = 'icon-btn';
-        resetBtn.title = 'Reset demo data';
-        resetBtn.setAttribute('aria-label', 'Reset demo data');
-        resetBtn.innerHTML = this.icon('refresh', 'ico ico-sm');
-        resetBtn.addEventListener('click', () => this.confirmResetDemo());
-        actions.appendChild(resetBtn);
       }
 
       const themeBtn = document.createElement('button');
@@ -449,7 +440,6 @@ const GymApp = {
         </nav>
         <div class="sidebar-footer">
           <a href="index.html" class="sidebar-item">${this.icon('globe')}<span>Public Site</span></a>
-          ${user.is_demo ? `<button type="button" class="sidebar-item" id="sb-reset-demo">${this.icon('refresh')}<span>Reset Demo</span></button>` : ''}
           <button type="button" class="sidebar-item" data-theme-toggle="true" data-theme-text="true"></button>
           <button type="button" class="sidebar-item danger" id="sb-logout">${this.icon('logout')}<span>Logout</span></button>
         </div>
@@ -480,7 +470,6 @@ const GymApp = {
 
     document.body.prepend(sidebar);
     sidebar.querySelector('#sb-logout')?.addEventListener('click', () => this.logout());
-    sidebar.querySelector('#sb-reset-demo')?.addEventListener('click', () => this.confirmResetDemo());
     sidebar.querySelector('[data-theme-toggle]')?.addEventListener('click', () => this.toggleTheme());
 
     // 2. Mobile Fixed Bottom Navigation (5 items)
@@ -541,7 +530,6 @@ const GymApp = {
         <a href="profile.html" class="sheet-item ${page === 'profile.html' ? 'active' : ''}">${this.icon('user')}<span>Profile</span></a>
         <a href="index.html" class="sheet-item">${this.icon('globe')}<span>Public Website</span></a>
         <button type="button" class="sheet-item" id="sheet-theme-toggle">${this.icon(isDark ? 'sun' : 'moon')}<span>${isDark ? 'Light Theme' : 'Dark Theme'}</span></button>
-        ${user.is_demo ? `<button type="button" class="sheet-item" id="sheet-reset-demo">${this.icon('refresh')}<span>Reset Demo Data</span></button>` : ''}
         <div class="sheet-divider"></div>
         <button type="button" class="sheet-item danger" id="sheet-logout">${this.icon('logout')}<span>Logout</span></button>
       </div>
@@ -554,10 +542,6 @@ const GymApp = {
     sheet.querySelector('#sheet-theme-toggle')?.addEventListener('click', () => {
       this.toggleTheme();
       this.closeSheet();
-    });
-    sheet.querySelector('#sheet-reset-demo')?.addEventListener('click', () => {
-      this.closeSheet();
-      this.confirmResetDemo();
     });
     sheet.querySelector('#sheet-logout')?.addEventListener('click', () => {
       this.closeSheet();
